@@ -34,19 +34,20 @@ The display values are suggestions. The separate parts and the original values a
 
 Supported formats: MP3, FLAC, M4A, WAV, AIFF, Ogg Vorbis and Opus. Files are only read, never changed.
 
-### Options
+### Configuration
+
+Pass a `ProfilerConfig` to change one or more settings. Anything you leave out keeps its default.
 
 ```php
-use Mavrck\MusicianProfiler\ContentClassifier;
-use Mavrck\MusicianProfiler\Options;
-use Mavrck\MusicianProfiler\Text\FeaturedArtistPlacement;
-use Mavrck\MusicianProfiler\Text\VersionType;
+use Mavrck\MusicianProfiler\Config\ProfilerConfig;
+use Mavrck\MusicianProfiler\Enums\FeaturedArtistPlacement;
+use Mavrck\MusicianProfiler\Enums\VersionType;
 
-$profiler = new MusicianProfiler(new Options(
+$profiler = new MusicianProfiler(new ProfilerConfig(
     hiddenVersions: [VersionType::Remaster, VersionType::RadioEdit],
-    featuredArtists: FeaturedArtistPlacement::WithTitle,
-    notSongValues: [...ContentClassifier::NOT_SONG_VALUES, 'imaging'],
-    embeddedArtwork: true,
+    featuredArtistPlacement: FeaturedArtistPlacement::WithTitle,
+    notSongCategories: [...ProfilerConfig::DEFAULT_NOT_SONG_CATEGORIES, 'imaging'],
+    includeEmbeddedArtwork: true,
 ));
 ```
 

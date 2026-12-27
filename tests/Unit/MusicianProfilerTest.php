@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Mavrck\MusicianProfiler\Tests\Unit;
 
 use InvalidArgumentException;
-use Mavrck\MusicianProfiler\ContentType;
+use Mavrck\MusicianProfiler\Config\ProfilerConfig;
+use Mavrck\MusicianProfiler\Enums\ContentType;
+use Mavrck\MusicianProfiler\Enums\FeaturedArtistPlacement;
+use Mavrck\MusicianProfiler\Enums\VersionType;
 use Mavrck\MusicianProfiler\MusicianProfiler;
-use Mavrck\MusicianProfiler\Options;
 use Mavrck\MusicianProfiler\Tests\WavFile;
-use Mavrck\MusicianProfiler\Text\FeaturedArtistPlacement;
-use Mavrck\MusicianProfiler\Text\VersionType;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -145,17 +145,42 @@ final class MusicianProfilerTest extends TestCase
     }
 
     #[Test]
-    public function it_lets_the_options_decide_how_to_display_a_track(): void
+    public function it_lets_the_config_decide_how_to_display_a_track(): void
     {
         $text = ['Santana', 'Smooth (feat. Rob Thomas) (Radio Edit) (Remastered)'];
 
-        $withTitle = new MusicianProfiler(new Options([VersionType::RadioEdit], FeaturedArtistPlacement::WithTitle))->fromText(...$text);
+        $withTitle = new MusicianProfiler(new ProfilerConfig(
+            hiddenVersions: [VersionType::RadioEdit],
+            featuredArtistPlacement: FeaturedArtistPlacement::WithTitle,
+        ))->fromText(...$text);
         self::assertSame('Santana', $withTitle->displayArtist);
         self::assertSame('Smooth feat. Rob Thomas (Remastered)', $withTitle->displayTitle);
 
-        $hidden = new MusicianProfiler(new Options([], FeaturedArtistPlacement::Hidden))->fromText(...$text);
+        $hidden = new MusicianProfiler(new ProfilerConfig(
+            hiddenVersions: [],
+            featuredArtistPlacement: FeaturedArtistPlacement::Hidden,
+        ))->fromText(...$text);
         self::assertSame('Santana', $hidden->displayArtist);
         self::assertSame('Smooth (Radio Edit) (Remastered)', $hidden->displayTitle);
+    }
+
+    #[Test]
+    public function it_keeps_the_other_defaults_when_one_setting_changes(): void
+    {
+        $config = new ProfilerConfig(featuredArtistPlacement: FeaturedArtistPlacement::Hidden);
+        $track = new MusicianProfiler($config)->fromText('Santana', 'Smooth (feat. Rob Thomas) (Remastered)');
+
+        self::assertSame('Santana', $track->displayArtist);
+        self::assertSame('Smooth', $track->displayTitle);
+    }
+
+    #[Test]
+    public function it_returns_embedded_artwork_when_configured(): void
+    {
+        $path = __DIR__ . '/../fixtures/cover.flac';
+
+        self::assertSame([], new MusicianProfiler()->fromFile($path)->file?->artwork);
+        self::assertCount(1, new MusicianProfiler(new ProfilerConfig(includeEmbeddedArtwork: true))->fromFile($path)->file->artwork ?? []);
     }
 
     #[Test]

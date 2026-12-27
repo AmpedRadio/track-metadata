@@ -1,0 +1,201 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mavrck\MusicianProfiler\Readers;
+
+use Mavrck\MusicianProfiler\Data\EmbeddedArtwork;
+use Mavrck\MusicianProfiler\Contracts\AudioFileReader;
+use Mavrck\MusicianProfiler\Data\AudioFile;
+use Mavrck\MusicianProfiler\Enums\AudioFormat;
+use Mavrck\MusicianProfiler\Exceptions\UnreadableFileException;
+use Mavrck\MusicianProfiler\Exceptions\UnsupportedFormatException;
+use getID3;
+
+final readonly class GetId3AudioFileReader implements AudioFileReader
+{
+    private const array CART_FIELDS = ['title', 'artist', 'cut_id', 'client_id', 'category', 'classification', 'user_defined_text'];
+
+    private const array BEXT_FIELDS = ['title', 'author', 'reference'];
+
+    public function read(string $path, bool $withArtwork = false): AudioFile
+    {
+        if (preg_match('#^[a-z][a-z0-9+.-]*://#i', $path) === 1) {
+            throw new UnreadableFileException("Only local files can be read, got: {$path}");
+        }
+
+        if (! is_file($path) || ! is_readable($path)) {
+            throw new UnreadableFileException("File does not exist or is not readable: {$path}");
+        }
+
+        $info = new getID3()->analyze($path);
+        $format = $this->format($info, $path);
+        $duration = $this->duration($info, $path);
+        $pictures = $this->dig($info, 'comments', 'picture');
+        $pictures = is_array($pictures) ? $pictures : [];
+
+        return new AudioFile(
+            format: $format,
+            duration: $duration,
+            tags: $this->tags($info),
+            hasArtwork: $pictures !== [],
+            artwork: $withArtwork ? $this->artwork($pictures) : [],
+        );
+    }
+
+    /**
+     * @param array<mixed> $info
+     */
+    private function duration(array $info, string $path): ?float
+    {
+        $duration = $this->dig($info, 'playtime_seconds');
+
+        if (is_numeric($duration) && (float) $duration > 0.0) {
+            return (float) $duration;
+        }
+
+        // getID3 finds no duration for valid Opus files shorter than about a second.
+        if ($duration === null && $this->dig($info, 'audio', 'sample_rate') !== null) {
+            return null;
+        }
+
+        throw new UnreadableFileException("No playable audio found in: {$path}");
+    }
+
+    /**
+     * @param array<mixed> $info
+     */
+    private function format(array $info, string $path): AudioFormat
+    {
+        $container = $this->dig($info, 'fileformat');
+        $codec = $this->dig($info, 'audio', 'dataformat');
+
+        if (! is_string($container) || $container === '') {
+            throw new UnreadableFileException("Not a recognised audio file: {$path}");
+        }
+
+        $isMp4 = in_array($container, ['mp4', 'quicktime'], true);
+        // Audio-only files can report a width of zero.
+        $hasVideo = ! in_array($this->dig($info, 'video', 'resolution_x'), [null, 0, 0.0], true);
+
+        return match (true) {
+            $container === 'mp3' => AudioFormat::Mp3,
+            $container === 'flac' => AudioFormat::Flac,
+            $container === 'wav' => AudioFormat::Wav,
+            $container === 'aiff' => AudioFormat::Aiff,
+            $container === 'ogg' && $codec === 'vorbis' => AudioFormat::OggVorbis,
+            $container === 'ogg' && $codec === 'opus' => AudioFormat::Opus,
+            $isMp4 && $codec === 'mp4' && ! $hasVideo => AudioFormat::M4a,
+            default => throw new UnsupportedFormatException("Unsupported file format \"{$container}\": {$path}"),
+        };
+    }
+
+    /**
+     * @param array<mixed> $info
+     *
+     * @return array<string, array<string, list<string>>>
+     */
+    private function tags(array $info): array
+    {
+        $tags = [];
+        $found = $this->dig($info, 'tags');
+
+        foreach (is_array($found) ? $found : [] as $type => $values) {
+            foreach (is_array($values) ? $values : [] as $name => $value) {
+                $tags[(string) $type][strtolower((string) $name)] = $this->strings($value);
+            }
+        }
+
+        // getID3 reads all WAV text as ISO-8859-1, which garbles UTF-8. Go back to the original bytes.
+        foreach ($tags['riff'] ?? [] as $name => $values) {
+            $tags['riff'][$name] = array_map(
+                fn(string $value): string => $this->decode(mb_convert_encoding($value, 'ISO-8859-1', 'UTF-8')),
+                $values,
+            );
+        }
+
+        // getID3 mixes these into its "riff" tags, where they can't be told apart.
+        $tags['cart'] = $this->fields($this->dig($info, 'riff', 'WAVE', 'cart', 0), self::CART_FIELDS);
+        $tags['bext'] = $this->fields($this->dig($info, 'riff', 'WAVE', 'bext', 0), self::BEXT_FIELDS);
+
+        return array_filter(array_map(array_filter(...), $tags));
+    }
+
+    /**
+     * @param list<string> $names
+     *
+     * @return array<string, list<string>>
+     */
+    private function fields(mixed $chunk, array $names): array
+    {
+        $fields = [];
+
+        foreach ($names as $name) {
+            $fields[$name] = $this->strings($this->dig($chunk, $name));
+        }
+
+        return $fields;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function strings(mixed $value): array
+    {
+        $strings = [];
+
+        foreach (is_array($value) ? $value : [$value] as $item) {
+            if (! is_scalar($item)) {
+                continue;
+            }
+
+            $text = mb_trim($this->decode((string) $item), " \t\n\r\0\x0B");
+
+            if ($text !== '') {
+                $strings[] = $text;
+            }
+        }
+
+        return $strings;
+    }
+
+    private function decode(string $bytes): string
+    {
+        return mb_check_encoding($bytes, 'UTF-8') ? $bytes : mb_convert_encoding($bytes, 'UTF-8', 'Windows-1252');
+    }
+
+    /**
+     * @param array<mixed> $pictures
+     *
+     * @return list<EmbeddedArtwork>
+     */
+    private function artwork(array $pictures): array
+    {
+        $artwork = [];
+
+        foreach ($pictures as $picture) {
+            $data = $this->dig($picture, 'data');
+            $mimeType = $this->dig($picture, 'image_mime');
+
+            // getID3 can list the same picture more than once.
+            if (is_string($data) && $data !== '') {
+                $artwork[md5($data)] = new EmbeddedArtwork(is_string($mimeType) ? $mimeType : 'application/octet-stream', $data);
+            }
+        }
+
+        return array_values($artwork);
+    }
+
+    private function dig(mixed $data, string|int ...$keys): mixed
+    {
+        foreach ($keys as $key) {
+            if (! is_array($data) || ! array_key_exists($key, $data)) {
+                return null;
+            }
+
+            $data = $data[$key];
+        }
+
+        return $data;
+    }
+}

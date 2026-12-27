@@ -4,42 +4,47 @@ declare(strict_types=1);
 
 namespace Mavrck\MusicianProfiler;
 
+use Mavrck\MusicianProfiler\Enums\FeaturedArtistPlacement;
+use Mavrck\MusicianProfiler\Data\TrackVersion;
+use Mavrck\MusicianProfiler\Data\ParsedName;
+use Mavrck\MusicianProfiler\Data\ContentClassification;
+use Mavrck\MusicianProfiler\Data\AudioFile;
 use InvalidArgumentException;
-use Mavrck\MusicianProfiler\Exception\UnreadableFile;
-use Mavrck\MusicianProfiler\Exception\UnsupportedFormat;
-use Mavrck\MusicianProfiler\File\AudioFileReader;
-use Mavrck\MusicianProfiler\File\GetId3AudioFileReader;
-use Mavrck\MusicianProfiler\File\TagSelector;
-use Mavrck\MusicianProfiler\Text\FeaturedArtistPlacement;
-use Mavrck\MusicianProfiler\Text\FilenameParser;
-use Mavrck\MusicianProfiler\Text\NameParser;
-use Mavrck\MusicianProfiler\Text\ParsedName;
-use Mavrck\MusicianProfiler\Text\Version;
+use Mavrck\MusicianProfiler\Analysis\ContentClassifier;
+use Mavrck\MusicianProfiler\Analysis\TagResolver;
+use Mavrck\MusicianProfiler\Config\ProfilerConfig;
+use Mavrck\MusicianProfiler\Contracts\AudioFileReader;
+use Mavrck\MusicianProfiler\Data\TrackProfile;
+use Mavrck\MusicianProfiler\Exceptions\UnreadableFileException;
+use Mavrck\MusicianProfiler\Exceptions\UnsupportedFormatException;
+use Mavrck\MusicianProfiler\Parsers\FilenameParser;
+use Mavrck\MusicianProfiler\Parsers\TrackNameParser;
+use Mavrck\MusicianProfiler\Readers\GetId3AudioFileReader;
 
 final readonly class MusicianProfiler
 {
-    private NameParser $names;
+    private TrackNameParser $names;
 
     private FilenameParser $filenames;
 
     public function __construct(
-        private Options $options = new Options(),
+        private ProfilerConfig $config = new ProfilerConfig(),
         private AudioFileReader $reader = new GetId3AudioFileReader(),
     ) {
-        $this->names = new NameParser();
+        $this->names = new TrackNameParser();
         $this->filenames = new FilenameParser($this->names);
     }
 
     /**
      * @param string|null $originalFilename The real name of an upload or download saved under a temporary one.
      *
-     * @throws UnreadableFile
-     * @throws UnsupportedFormat
+     * @throws UnreadableFileException
+     * @throws UnsupportedFormatException
      */
     public function fromFile(string $path, ?string $originalFilename = null): TrackProfile
     {
-        $file = $this->reader->read($path, $this->options->embeddedArtwork);
-        $tags = new TagSelector($file);
+        $file = $this->reader->read($path, $this->config->includeEmbeddedArtwork);
+        $tags = new TagResolver($file);
         [$artist, $title] = $this->fillGaps($tags->artist(), $tags->title(), $originalFilename ?? $path);
         [$trackNumber, $trackTotal] = $tags->trackPosition();
 
@@ -54,7 +59,7 @@ final readonly class MusicianProfiler
                 'year' => $tags->year(),
                 'trackNumber' => $trackNumber,
                 'trackTotal' => $trackTotal,
-                'classification' => new ContentClassifier($this->options->notSongValues, $this->options->songValues)->classify($file),
+                'classification' => new ContentClassifier($this->config)->classify($file),
                 'file' => $file,
             ],
         );
@@ -113,7 +118,7 @@ final readonly class MusicianProfiler
     }
 
     /**
-     * @param array{isrc?: string|null, genre?: string|null, label?: string|null, year?: int|null, trackNumber?: int|null, trackTotal?: int|null, classification?: Classification, file?: File\AudioFile} $details
+     * @param array{isrc?: string|null, genre?: string|null, label?: string|null, year?: int|null, trackNumber?: int|null, trackTotal?: int|null, classification?: ContentClassification, file?: AudioFile} $details
      */
     private function build(?string $artist, ?string $title, ?string $album, array $details = []): TrackProfile
     {
@@ -143,9 +148,9 @@ final readonly class MusicianProfiler
     {
         $shown = array_filter(
             $title->versions,
-            fn(Version $version): bool => ! in_array($version->type, $this->options->hiddenVersions, true),
+            fn(TrackVersion $version): bool => ! in_array($version->type, $this->config->hiddenVersions, true),
         );
-        $labels = array_map(static fn(Version $version): string => " ({$version->label})", $shown);
+        $labels = array_map(static fn(TrackVersion $version): string => " ({$version->label})", $shown);
 
         return $this->display($title->name, $featured, FeaturedArtistPlacement::WithTitle) . implode('', $labels);
     }
@@ -155,7 +160,7 @@ final readonly class MusicianProfiler
      */
     private function display(string $name, array $featured, FeaturedArtistPlacement $placement): string
     {
-        return $name === '' || $featured === [] || $this->options->featuredArtists !== $placement
+        return $name === '' || $featured === [] || $this->config->featuredArtistPlacement !== $placement
             ? $name
             : $name . ' feat. ' . implode(', ', $featured);
     }
