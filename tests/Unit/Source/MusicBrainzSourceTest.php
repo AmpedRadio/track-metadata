@@ -133,7 +133,7 @@ final class MusicBrainzSourceTest extends TestCase
     #[Test]
     public function it_tries_the_musicbrainz_id_before_the_isrc(): void
     {
-        $http = new FakeHttpClient(['query=rid%3Aabc' => [['recordings' => [self::RECORDING]]]]);
+        $http = new FakeHttpClient(['query=rid%3A%22abc%22' => [['recordings' => [self::RECORDING]]]]);
         $query = new TrackQuery('First', 'Test Song', isrc: 'USABC9912345', musicBrainzRecordingId: 'abc');
 
         self::assertCount(1, $this->source($http)->search($query));
@@ -166,6 +166,16 @@ final class MusicBrainzSourceTest extends TestCase
         }
 
         self::assertSame([['jp', 'Album', 'Album group'], ['other', 'Other', 'Other group'], ['us', 'Album', 'Album group']], $editions);
+    }
+
+    #[Test]
+    public function it_searches_by_name_when_the_isrc_is_another_songs(): void
+    {
+        $other = ['id' => 'wrong', 'title' => 'Different', 'artist-credit' => [['name' => 'Nobody']]] + self::RECORDING;
+        $http = new FakeHttpClient(['query=isrc' => [['recordings' => [$other]]], 'query=recording' => [['recordings' => [self::RECORDING]]]]);
+        $found = $this->source($http)->search(new TrackQuery('First', 'Test Song', isrc: 'USABC9912345'));
+
+        self::assertSame(['abc'], array_column($found, 'id'));
     }
 
     #[Test]
