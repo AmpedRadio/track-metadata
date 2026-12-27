@@ -22,7 +22,7 @@ use Normalizer;
  * - A little for another album, a radio edit or a slightly different duration.
  * - Not at all for a remaster.
  *
- * A matching ISRC gives a full score, as long as the artist or title agrees too. Case, accents,
+ * A matching ISRC or MusicBrainz ID gives a full score, as long as the artist or title agrees too. Case, accents,
  * punctuation and a leading "The" are ignored when names are compared.
  */
 final readonly class MatchScorer
@@ -48,8 +48,7 @@ final readonly class MatchScorer
         $titleSimilarity = $this->titleSimilarity($query->title, $title->name);
 
         // The code is only trusted when a name agrees, because files can carry the wrong one.
-        if ($query->isrc !== null
-            && in_array($query->isrc, $candidate->isrcs, true)
+        if ($this->hasSameCode($query, $candidate)
             && max($artist, $titleSimilarity) >= self::SIMILAR) {
             return 1.0;
         }
@@ -94,6 +93,12 @@ final readonly class MatchScorer
     public function albumFit(string $wanted, ?string $found): float
     {
         return $found !== null && $this->isSameAlbum($wanted, $found) ? 1.0 + $this->similarity($wanted, $found) : 0.0;
+    }
+
+    private function hasSameCode(TrackQuery $query, TrackCandidate $candidate): bool
+    {
+        return ($query->isrc !== null && in_array($query->isrc, $candidate->isrcs, true))
+            || $query->musicBrainzRecordingId === $candidate->id;
     }
 
     private function withoutBrackets(string $text): string

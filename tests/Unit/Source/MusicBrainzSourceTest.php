@@ -131,6 +131,44 @@ final class MusicBrainzSourceTest extends TestCase
     }
 
     #[Test]
+    public function it_tries_the_musicbrainz_id_before_the_isrc(): void
+    {
+        $http = new FakeHttpClient(['query=rid%3Aabc' => [['recordings' => [self::RECORDING]]]]);
+        $query = new TrackQuery('First', 'Test Song', isrc: 'USABC9912345', musicBrainzRecordingId: 'abc');
+
+        self::assertCount(1, $this->source($http)->search($query));
+        self::assertCount(1, $http->requests);
+    }
+
+    #[Test]
+    public function it_searches_by_name_when_the_musicbrainz_id_is_another_songs(): void
+    {
+        $other = ['id' => 'wrong', 'title' => 'Different', 'artist-credit' => [['name' => 'Nobody']]] + self::RECORDING;
+        $http = new FakeHttpClient(['query=rid' => [['recordings' => [$other]]], 'query=recording' => [['recordings' => [self::RECORDING]]]]);
+        $found = $this->source($http)->search(new TrackQuery('First', 'Test Song', musicBrainzRecordingId: 'wrong'));
+
+        self::assertSame(['abc'], array_column($found, 'id'));
+    }
+
+    #[Test]
+    public function it_uses_the_edition_named_in_the_file(): void
+    {
+        $release = static fn(string $id, string $title, string $country): array => [
+            'id' => $id, 'title' => $title, 'country' => $country, 'date' => '1999', 'release-group' => ['id' => "{$title} group", 'primary-type' => 'Album'],
+        ];
+        $recording = ['releases' => [$release('us', 'Album', 'US'), $release('jp', 'Album', 'JP'), $release('other', 'Other', 'US')]] + self::RECORDING;
+        $editions = [];
+
+        foreach (['jp', 'other', 'unknown'] as $id) {
+            $http = new FakeHttpClient(['recording' => [['recordings' => [$recording]]]]);
+            $found = $this->source($http)->search(new TrackQuery('First', 'Test Song', musicBrainzReleaseId: $id))[0];
+            $editions[] = [$found->releaseId, $found->album, $found->releaseGroupId];
+        }
+
+        self::assertSame([['jp', 'Album', 'Album group'], ['other', 'Other', 'Other group'], ['us', 'Album', 'Album group']], $editions);
+    }
+
+    #[Test]
     public function it_searches_by_name_when_the_isrc_is_unknown(): void
     {
         $http = new FakeHttpClient(['query=isrc' => [['recordings' => []]], 'query=recording' => [['recordings' => [self::RECORDING]]]]);

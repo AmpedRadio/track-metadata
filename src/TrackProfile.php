@@ -30,6 +30,8 @@ final readonly class TrackProfile
      * @param list<TrackVersion> $versions
      * @param float|null $duration In seconds.
      * @param AudioFile|null $file The original, unchanged values, when the profile came from a file.
+     * @param string|null $musicBrainzRecordingId As tagged in the file.
+     * @param string|null $musicBrainzReleaseId The edition of the album, as tagged in the file.
      */
     public function __construct(
         public ?string $artist,
@@ -50,6 +52,8 @@ final readonly class TrackProfile
         public ?int $trackTotal = null,
         public ContentClassification $classification = new ContentClassification(ContentType::Unknown),
         public ?AudioFile $file = null,
+        public ?string $musicBrainzRecordingId = null,
+        public ?string $musicBrainzReleaseId = null,
     ) {}
 
     /**

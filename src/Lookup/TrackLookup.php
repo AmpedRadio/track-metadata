@@ -77,6 +77,8 @@ final readonly class TrackLookup
             featuredArtists: $track->featuredArtists,
             versions: $this->versionTypes($track),
             country: $country,
+            musicBrainzRecordingId: $track->musicBrainzRecordingId,
+            musicBrainzReleaseId: $track->musicBrainzReleaseId,
         );
         $log = new ProblemLog();
 

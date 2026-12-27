@@ -44,6 +44,8 @@ final readonly class TrackProfileFactory
         ?int $trackTotal = null,
         ContentClassification $classification = new ContentClassification(ContentType::Unknown),
         ?AudioFile $file = null,
+        ?string $musicBrainzRecordingId = null,
+        ?string $musicBrainzReleaseId = null,
     ): TrackProfile {
         $parsedArtist = $this->names->artist($artist ?? '');
         $parsedTitle = $this->names->title($title ?? '');
@@ -68,6 +70,8 @@ final readonly class TrackProfileFactory
             trackTotal: $trackTotal,
             classification: $classification,
             file: $file,
+            musicBrainzRecordingId: $musicBrainzRecordingId,
+            musicBrainzReleaseId: $musicBrainzReleaseId,
         );
     }
 
@@ -107,6 +111,8 @@ final readonly class TrackProfileFactory
             trackTotal: $track->trackTotal,
             classification: $track->classification,
             file: $track->file,
+            musicBrainzRecordingId: $track->musicBrainzRecordingId,
+            musicBrainzReleaseId: $track->musicBrainzReleaseId,
         );
     }
 

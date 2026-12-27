@@ -99,6 +99,29 @@ final class TagResolverTest extends TestCase
         self::assertSame('Verve', $this->select(['vorbiscomment' => [$name => ['Verve']]])->label());
     }
 
+    #[Test]
+    #[TestWith(['id3v2', 'musicbrainz recording id', 'musicbrainz album id'])]
+    #[TestWith(['vorbiscomment', 'musicbrainz_trackid', 'musicbrainz_albumid'])]
+    #[TestWith(['quicktime', 'musicbrainz track id', 'musicbrainz album id'])]
+    public function it_finds_musicbrainz_ids(string $type, string $recording, string $release): void
+    {
+        $tags = $this->select([$type => [
+            'musicbrainz_releasetrackid' => ['00000000-0000-4000-8000-000000000000'],
+            'musicbrainz release track id' => ['00000000-0000-4000-8000-000000000000'],
+            $recording => ['junk', 'B1A9C0E9-D987-4042-AE91-78D6A3267D69'],
+            $release => ['c1a9c0e9-d987-4042-ae91-78d6a3267d69'],
+        ]]);
+
+        self::assertSame('b1a9c0e9-d987-4042-ae91-78d6a3267d69', $tags->musicBrainzRecordingId());
+        self::assertSame('c1a9c0e9-d987-4042-ae91-78d6a3267d69', $tags->musicBrainzReleaseId());
+    }
+
+    #[Test]
+    public function it_ignores_musicbrainz_ids_that_are_not_valid(): void
+    {
+        self::assertNull($this->select(['vorbiscomment' => ['musicbrainz_trackid' => ['x OR artist:y']]])->musicBrainzRecordingId());
+    }
+
     /**
      * @param array<string, array<string, list<string>>> $tags
      */

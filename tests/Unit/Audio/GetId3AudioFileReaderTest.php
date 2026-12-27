@@ -23,6 +23,8 @@ final class GetId3AudioFileReaderTest extends TestCase
     public static function formats(): iterable
     {
         yield 'MP3' => ['tone.mp3', AudioFormat::Mp3, 'id3v2'];
+        yield 'AAC' => ['tone.aac', AudioFormat::Aac, 'id3v2'];
+        yield 'FLAC in Ogg' => ['tone.oga', AudioFormat::OggFlac, 'vorbiscomment'];
         yield 'FLAC' => ['tone.flac', AudioFormat::Flac, 'vorbiscomment'];
         yield 'M4A' => ['tone.m4a', AudioFormat::M4a, 'quicktime'];
         yield 'M4A with a cover' => ['cover.m4a', AudioFormat::M4a, 'quicktime'];
@@ -68,6 +70,39 @@ final class GetId3AudioFileReaderTest extends TestCase
     }
 
     #[Test]
+    public function it_reads_mp2_files_without_tags(): void
+    {
+        $file = new GetId3AudioFileReader()->read(self::FIXTURES . 'tone.mp2');
+
+        self::assertSame(AudioFormat::Mp2, $file->format);
+        self::assertEqualsWithDelta(0.2, $file->duration, 0.1);
+        self::assertSame([], $file->tags);
+    }
+
+    #[Test]
+    public function it_finds_musicbrainz_ids_in_id3_tags(): void
+    {
+        $frames = $this->id3Frame('TIT2', "\x03Song")
+            . $this->id3Frame('UFID', "http://example.com\0other")
+            . $this->id3Frame('UFID', "http://musicbrainz.org\0recording")
+            . $this->id3Frame('TXXX', "\x03MusicBrainz Album Id\0album")
+            . $this->id3Frame('TXXX', "\x03Mood\0calm");
+        $path = (string) tempnam(sys_get_temp_dir(), 'track');
+        file_put_contents($path, "ID3\x04\0\0" . $this->id3Size($frames) . $frames . file_get_contents(self::FIXTURES . 'tone.mp2'));
+
+        try {
+            $tags = new GetId3AudioFileReader()->read($path)->tags['id3v2'] ?? [];
+        } finally {
+            unlink($path);
+        }
+
+        self::assertSame(['Song'], $tags['title'] ?? null);
+        self::assertSame(['recording'], $tags['musicbrainz recording id'] ?? null);
+        self::assertSame(['album'], $tags['musicbrainz album id'] ?? null);
+        self::assertArrayNotHasKey('mood', $tags);
+    }
+
+    #[Test]
     public function it_reports_missing_artwork(): void
     {
         self::assertFalse(new GetId3AudioFileReader()->read(self::FIXTURES . 'tone.flac')->hasArtwork);
@@ -109,5 +144,20 @@ final class GetId3AudioFileReaderTest extends TestCase
         $this->expectExceptionMessageIsOrContains('Only local files');
 
         new GetId3AudioFileReader()->read($path);
+    }
+
+    private function id3Frame(string $name, string $data): string
+    {
+        return $name . $this->id3Size($data) . "\0\0" . $data;
+    }
+
+    /**
+     * ID3 only uses seven bits of each byte.
+     */
+    private function id3Size(string $data): string
+    {
+        $size = strlen($data);
+
+        return pack('C4', $size >> 21 & 127, $size >> 14 & 127, $size >> 7 & 127, $size & 127);
     }
 }

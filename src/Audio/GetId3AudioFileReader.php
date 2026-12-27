@@ -17,6 +17,7 @@ use Override;
  *
  * - Refuses anything that is not a local file, and formats this package does not support, such as video.
  * - Repairs text in WAV files, and text that is not UTF-8.
+ * - Finds the MusicBrainz IDs in ID3 tags, which getID3 leaves out or mixes with other text.
  * - Keeps the radio data in WAV files apart from other tags, as `cart` (AES46) and `bext` (Broadcast Wave).
  *
  * A file with some damage is still accepted when its format and audio can be recognized.
@@ -26,6 +27,8 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
     private const array CART_FIELDS = ['title', 'artist', 'cut_id', 'client_id', 'category', 'classification', 'user_defined_text'];
 
     private const array BEXT_FIELDS = ['title', 'author', 'reference'];
+
+    private const string MUSICBRAINZ_OWNER = 'http://musicbrainz.org';
 
     public function __construct(
         private TextDecoder $decoder = new TextDecoder(),
@@ -68,6 +71,14 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
             return (float) $duration;
         }
 
+        // getID3 finds a duration of zero for FLAC in Ogg shorter than about a second.
+        $samples = $this->dig($info, 'ogg', 'pageheader', 'eos', 'pcm_abs_position');
+        $sampleRate = $this->dig($info, 'flac', 'STREAMINFO', 'sample_rate');
+
+        if (is_int($samples) && $samples > 0 && is_int($sampleRate) && $sampleRate > 0) {
+            return $samples / $sampleRate;
+        }
+
         // getID3 finds no duration for valid Opus files shorter than about a second.
         if ($duration === null && $this->dig($info, 'audio', 'sample_rate') !== null) {
             return null;
@@ -94,11 +105,14 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
 
         return match (true) {
             $container === 'mp3' => AudioFormat::Mp3,
+            $container === 'mp2' => AudioFormat::Mp2,
+            $container === 'aac' => AudioFormat::Aac,
             $container === 'flac' => AudioFormat::Flac,
             $container === 'wav' => AudioFormat::Wav,
             $container === 'aiff' => AudioFormat::Aiff,
             $container === 'ogg' && $codec === 'vorbis' => AudioFormat::OggVorbis,
             $container === 'ogg' && $codec === 'opus' => AudioFormat::Opus,
+            $container === 'ogg' && $codec === 'flac' => AudioFormat::OggFlac,
             $isMp4 && $codec === 'mp4' && ! $hasVideo => AudioFormat::M4a,
             default => throw new UnsupportedFormatException("Unsupported file format \"{$container}\": {$path}"),
         };
@@ -120,6 +134,10 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
             }
         }
 
+        foreach ($this->musicBrainzIds($info) as $name => $values) {
+            $tags['id3v2'][$name] = $values;
+        }
+
         // getID3 reads all WAV text as ISO-8859-1, which garbles UTF-8. Go back to the original bytes.
         foreach ($tags['riff'] ?? [] as $name => $values) {
             $tags['riff'][$name] = array_map(
@@ -133,6 +151,36 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
         $tags['bext'] = $this->fields($this->dig($info, 'riff', 'WAVE', 'bext', 0), self::BEXT_FIELDS);
 
         return array_filter(array_map(array_filter(...), $tags));
+    }
+
+    /**
+     * ID3 keeps the recording's ID in a frame of its own, and the others in free text frames that have a name.
+     *
+     * @param array<mixed> $info
+     *
+     * @return array<string, list<string>>
+     */
+    private function musicBrainzIds(array $info): array
+    {
+        $ids = [];
+        $frames = $this->dig($info, 'id3v2', 'UFID');
+        $texts = $this->dig($info, 'tags', 'id3v2', 'text');
+
+        foreach (is_array($frames) ? $frames : [] as $frame) {
+            if ($this->dig($frame, 'ownerid') === self::MUSICBRAINZ_OWNER) {
+                $ids['musicbrainz recording id'] = $this->strings($this->dig($frame, 'data'));
+            }
+        }
+
+        foreach (is_array($texts) ? $texts : [] as $name => $value) {
+            $name = strtolower((string) $name);
+
+            if (str_starts_with($name, 'musicbrainz ')) {
+                $ids[$name] = $this->strings($value);
+            }
+        }
+
+        return $ids;
     }
 
     /**

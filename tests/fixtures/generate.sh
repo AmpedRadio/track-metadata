@@ -13,6 +13,9 @@ make() {
 }
 
 make tone.mp3 -metadata TSRC=USABC9912345
+make tone.mp2
+make tone.aac -write_id3v2 1
+make tone.oga -c:a flac
 make tone.flac -metadata ISRC=US-ABC-99-12345
 make tone.m4a
 make tone.wav

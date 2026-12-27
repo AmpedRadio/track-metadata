@@ -96,6 +96,16 @@ final class MatchScorerTest extends TestCase
     }
 
     #[Test]
+    public function it_trusts_a_musicbrainz_id_only_when_a_name_agrees(): void
+    {
+        $query = new TrackQuery('Artist', 'Song', duration: 100.0, musicBrainzRecordingId: 'abc');
+        $scorer = new MatchScorer();
+
+        self::assertSame(1.0, $scorer->score($query, new TrackCandidate('x', 'abc', 'Artist', 'Song (Live)', duration: 300.0)));
+        self::assertLessThan(0.8, $scorer->score($query, new TrackCandidate('x', 'abc', 'Nobody', 'Different')));
+    }
+
+    #[Test]
     public function it_trusts_an_isrc_only_when_a_name_agrees(): void
     {
         $query = new TrackQuery('Artist', 'Song', isrc: 'USABC9912345', duration: 100.0);
