@@ -1,0 +1,47 @@
+{
+    "name": "mavrck/musician-profiler",
+    "description": "Builds a comprehensive musician profile from a number of online sources.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": ["music", "musician", "artist", "profile"],
+    "authors": [
+        {
+            "name": "Bill Condo"
+        }
+    ],
+    "require": {
+        "php": "^8.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Mavrck\\MusicianProfiler\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Mavrck\\MusicianProfiler\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "format": "pint",
+        "format:check": "pint --test",
+        "analyse": "phpstan analyse",
+        "test": "phpunit",
+        "check": [
+            "@composer validate --strict",
+            "@format:check",
+            "@analyse",
+            "@test"
+        ]
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "require-dev": {
+        "laravel/pint": "^1.33",
+        "phpstan/phpstan": "^2.4",
+        "phpunit/phpunit": "^13.5"
+    }
+}
