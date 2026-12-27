@@ -37,7 +37,7 @@ The display values are suggestions. The separate parts and the original values a
 
 Everything the package throws on purpose implements `TrackMetadataExceptionInterface`, so one `catch` covers it.
 
-Supported formats: MP3, FLAC, M4A, WAV, AIFF, Ogg Vorbis and Opus. Files are only read, never changed.
+Supported formats: MP3, FLAC, M4A, WAV, AIFF, Ogg Vorbis and Opus. Files are only read, never changed. See [Industry standards](docs/standards.md) for the tags and codes that are read, such as ISRC and the AES46 cart chunk.
 
 ### Files from URLs
 
