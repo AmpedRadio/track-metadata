@@ -16,3 +16,4 @@ Notable changes to this project are documented here, following [Keep a Changelog
 - Remember lookups in any PSR-16 cache.
 - Read files from URLs on allowed hosts, with limits on size and time.
 - Add album covers from the Cover Art Archive.
+- Add artist photos, logos and backgrounds from TheAudioDB, when given a key.

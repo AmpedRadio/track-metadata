@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mavrck\MusicianProfiler\Source;
+
+use Mavrck\MusicianProfiler\Exception\SourceUnavailableException;
+use Mavrck\MusicianProfiler\Http\JsonClient;
+use Mavrck\MusicianProfiler\Http\JsonData;
+use Mavrck\MusicianProfiler\Link\ArtistImage;
+use Mavrck\MusicianProfiler\Link\ArtistImageType;
+use SensitiveParameter;
+
+final readonly class TheAudioDbSource implements ArtistImageSourceInterface
+{
+    private const string URL = 'https://www.theaudiodb.com/api/v1/json/';
+
+    /** The free plan allows 30 calls a minute. */
+    private const float INTERVAL = 2.0;
+
+    private const array IMAGES = [
+        'strArtistThumb' => ArtistImageType::Photo,
+        'strArtistLogo' => ArtistImageType::Logo,
+        'strArtistFanart' => ArtistImageType::Background,
+        'strArtistFanart2' => ArtistImageType::Background,
+        'strArtistFanart3' => ArtistImageType::Background,
+        'strArtistFanart4' => ArtistImageType::Background,
+    ];
+
+    public function __construct(
+        private JsonClient $client,
+        #[SensitiveParameter]
+        private string $key,
+    ) {}
+
+    public function name(): string
+    {
+        return 'theaudiodb';
+    }
+
+    public function artistImages(string $artistId): array
+    {
+        $key = rawurlencode($this->key);
+        $data = $this->client->get(self::URL . "{$key}/artist-mb.php", ['i' => $artistId], self::INTERVAL, secret: $key);
+
+        // An unknown artist gives an empty answer. Only a key it does not know gives "not found".
+        if ($data === null) {
+            throw new SourceUnavailableException('TheAudioDB did not accept the key.');
+        }
+
+        $artist = new JsonData($data)->get('artists')->items()[0] ?? new JsonData(null);
+        $images = [];
+
+        foreach (self::IMAGES as $field => $type) {
+            $url = $artist->get($field)->text();
+
+            if ($url !== null) {
+                $images[] = new ArtistImage($type, $url, $this->name());
+            }
+        }
+
+        return $images;
+    }
+}

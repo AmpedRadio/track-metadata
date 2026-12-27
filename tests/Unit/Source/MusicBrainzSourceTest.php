@@ -24,7 +24,7 @@ final class MusicBrainzSourceTest extends TestCase
         'disambiguation' => 'live, 1999: Test Hall',
         'first-release-date' => '1999-06-15',
         'isrcs' => ['USABC9912345'],
-        'artist-credit' => [['name' => 'First', 'joinphrase' => ' feat. '], ['name' => 'Second', 'joinphrase' => '']],
+        'artist-credit' => [['name' => 'First', 'artist' => ['id' => 'first-artist'], 'joinphrase' => ' feat. '], ['name' => 'Second', 'joinphrase' => '']],
         'releases' => [
             ['title' => 'Greatest Hits', 'date' => '1998', 'release-group' => ['id' => 'hits', 'primary-type' => 'Album', 'secondary-types' => ['Compilation']]],
             ['title' => 'Later Album', 'date' => '2005', 'release-group' => ['primary-type' => 'Album']],
@@ -43,6 +43,7 @@ final class MusicBrainzSourceTest extends TestCase
         self::assertSame('First feat. Second', $found[0]->artist);
         self::assertSame('First Album', $found[0]->album);
         self::assertTrue($found[0]->isOriginalAlbum);
+        self::assertSame('first-artist', $found[0]->artistId);
         self::assertSame('live, 1999: Test Hall', $found[0]->note);
         self::assertSame(180.5, $found[0]->duration);
         self::assertSame(1999, $found[0]->year);

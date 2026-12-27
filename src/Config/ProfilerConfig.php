@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Mavrck\MusicianProfiler\Config;
 
 use Mavrck\MusicianProfiler\Name\VersionType;
+use Mavrck\MusicianProfiler\Source\ArtistImageSourceInterface;
 use Mavrck\MusicianProfiler\Source\ArtworkSourceInterface;
 use Mavrck\MusicianProfiler\Source\SourceInterface;
 use Mavrck\MusicianProfiler\Source\SourceType;
+use SensitiveParameter;
 
 /**
  * Every setting has a default, so pass only the ones you want to change.
@@ -53,7 +55,7 @@ final readonly class ProfilerConfig
      * @param list<string> $notSongCategories Categories that mark a file as not a song.
      * @param list<string> $songCategories Categories that mark a file as a song.
      * @param bool $includeEmbeddedArtwork Whether to return the image data stored in a file.
-     * @param list<SourceType|SourceInterface|ArtworkSourceInterface> $sources Where to look tracks up, in order of preference.
+     * @param list<SourceType|SourceInterface|ArtworkSourceInterface|ArtistImageSourceInterface> $sources Where to look tracks up, in order of preference.
      * @param string $country Two-letter code of the store to search.
      * @param float $minimumConfidence How sure a match must be, from 0 to 1, before it is used.
      * @param float $maxWait The most seconds to wait for a busy source, per request.
@@ -61,6 +63,7 @@ final readonly class ProfilerConfig
      * @param list<string> $allowedHosts Hosts that files may be fetched from, such as "cdn.example.com", "*.example.com" or "localhost:8000".
      * @param int $maxFileSize The largest file to download, in bytes.
      * @param float $maxDownloadTime The most seconds a download may take.
+     * @param string|null $theAudioDbKey Your key for TheAudioDB. Adds pictures of artists when set.
      * @param string $userAgent Name your app and a way to reach you. MusicBrainz asks for this.
      */
     public function __construct(
@@ -77,6 +80,8 @@ final readonly class ProfilerConfig
         public array $allowedHosts = [],
         public int $maxFileSize = 200_000_000,
         public float $maxDownloadTime = 60.0,
+        #[SensitiveParameter]
+        public ?string $theAudioDbKey = null,
         public string $userAgent = 'musician-profiler',
     ) {}
 }

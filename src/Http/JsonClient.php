@@ -10,6 +10,7 @@ use Mavrck\MusicianProfiler\Exception\SourceUnavailableException;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ResponseInterface;
+use SensitiveParameter;
 
 /**
  * Fetches JSON while keeping to each service's pace, and waits when a service asks for it.
@@ -31,14 +32,15 @@ final class JsonClient
     /**
      * @param array<string, string|int> $query
      * @param float $interval The fewest seconds allowed between two calls to the same host.
+     * @param string|null $secret Part of the URL to keep out of error messages, such as a key.
      *
      * @return array<mixed>|null Null when the service has no such item.
      *
      * @throws SourceUnavailableException
      */
-    public function get(string $url, array $query, float $interval): ?array
+    public function get(#[SensitiveParameter] string $url, array $query, float $interval, #[SensitiveParameter] ?string $secret = null): ?array
     {
-        $response = $this->send($url . '?' . http_build_query($query, encoding_type: PHP_QUERY_RFC3986), $interval);
+        $response = $this->send($url . '?' . http_build_query($query, encoding_type: PHP_QUERY_RFC3986), $interval, secret: $secret);
 
         return $response === null ? null : $this->decode($response, (string) parse_url($url, PHP_URL_HOST));
     }
@@ -58,8 +60,14 @@ final class JsonClient
      *
      * @return ResponseInterface|null Null when the service has no such item.
      */
-    private function send(string $url, float $interval, array $accepted = [200]): ?ResponseInterface
-    {
+    private function send(
+        #[SensitiveParameter]
+        string $url,
+        float $interval,
+        array $accepted = [200],
+        #[SensitiveParameter]
+        ?string $secret = null,
+    ): ?ResponseInterface {
         $request = new Request('GET', $url, [
             'Accept' => 'application/json',
             'User-Agent' => $this->userAgent,
@@ -75,6 +83,11 @@ final class JsonClient
                 $status = $response->getStatusCode();
                 $problem = "{$host} answered with status {$status}";
             } catch (ClientExceptionInterface $exception) {
+                if ($secret !== null && $secret !== '') {
+                    // The original exception holds the URL, so it is left out as well.
+                    throw new SourceUnavailableException("{$host} could not be reached: " . str_replace($secret, '***', $exception->getMessage()));
+                }
+
                 throw new SourceUnavailableException("{$host} could not be reached: {$exception->getMessage()}", previous: $exception);
             }
 

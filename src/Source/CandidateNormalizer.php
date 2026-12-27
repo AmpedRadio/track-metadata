@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Mavrck\MusicianProfiler\Source;
 
 use Mavrck\MusicianProfiler\Http\JsonData;
+use Mavrck\MusicianProfiler\Link\ArtistImage;
+use Mavrck\MusicianProfiler\Link\ArtistImageType;
 use Mavrck\MusicianProfiler\Link\ArtworkLink;
 use Mavrck\MusicianProfiler\Link\Service;
 use Mavrck\MusicianProfiler\Link\ServiceLink;
@@ -28,6 +30,7 @@ final readonly class CandidateNormalizer
             'album' => $candidate->album,
             'isOriginalAlbum' => $candidate->isOriginalAlbum,
             'releaseGroupId' => $candidate->releaseGroupId,
+            'artistId' => $candidate->artistId,
             'duration' => $candidate->duration,
             'year' => $candidate->year,
             'genre' => $candidate->genre,
@@ -66,6 +69,7 @@ final readonly class CandidateNormalizer
             album: $data->get('album')->text(),
             isOriginalAlbum: $data->get('isOriginalAlbum')->isTrue(),
             releaseGroupId: $data->get('releaseGroupId')->text(),
+            artistId: $data->get('artistId')->text(),
             duration: $data->get('duration')->number(),
             year: $this->integer($data->get('year')),
             genre: $data->get('genre')->text(),
@@ -101,6 +105,39 @@ final readonly class CandidateNormalizer
             fn(mixed $item): ?ArtworkLink => $this->artwork($item instanceof JsonData ? $item : new JsonData($item)),
             $items,
         )));
+    }
+
+    /**
+     * @param list<ArtistImage> $images
+     *
+     * @return list<array<string, string>>
+     */
+    public function artistImagesToArray(array $images): array
+    {
+        return array_map(static fn(ArtistImage $image): array => [
+            'type' => $image->type->value,
+            'url' => $image->url,
+            'source' => $image->source,
+        ], $images);
+    }
+
+    /**
+     * @param array<mixed> $items
+     *
+     * @return list<ArtistImage>
+     */
+    public function artistImagesFromArray(array $items): array
+    {
+        return array_values(array_filter(array_map(fn(mixed $item): ?ArtistImage => $this->artistImage(new JsonData($item)), $items)));
+    }
+
+    private function artistImage(JsonData $data): ?ArtistImage
+    {
+        $type = ArtistImageType::tryFrom($data->get('type')->text() ?? '');
+        $url = $data->get('url')->text();
+        $source = $data->get('source')->text();
+
+        return $type === null || $url === null || $source === null ? null : new ArtistImage($type, $url, $source);
     }
 
     private function link(JsonData $data): ?ServiceLink
