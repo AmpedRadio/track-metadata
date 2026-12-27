@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Download;
+namespace AmpedRadio\TrackMetadata\Download;
 
-use Mavrck\MusicianProfiler\Exception\DownloadFailedException;
-use Mavrck\MusicianProfiler\Exception\UrlNotAllowedException;
+use AmpedRadio\TrackMetadata\Exception\DownloadFailedException;
+use AmpedRadio\TrackMetadata\Exception\UrlNotAllowedException;
 
 interface FileDownloaderInterface
 {

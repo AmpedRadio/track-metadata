@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Source;
+namespace AmpedRadio\TrackMetadata\Source;
 
-use Mavrck\MusicianProfiler\Name\VersionType;
+use AmpedRadio\TrackMetadata\Name\VersionType;
 
 final readonly class TrackQuery
 {

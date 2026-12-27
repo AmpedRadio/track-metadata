@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Source;
+namespace AmpedRadio\TrackMetadata\Source;
 
-use Mavrck\MusicianProfiler\Link\ArtworkLink;
-use Mavrck\MusicianProfiler\Link\ServiceLink;
+use AmpedRadio\TrackMetadata\Link\ArtworkLink;
+use AmpedRadio\TrackMetadata\Link\ServiceLink;
 
 /**
  * A recording a source suggested, with its names as the source wrote them.

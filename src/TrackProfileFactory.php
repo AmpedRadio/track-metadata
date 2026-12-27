@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler;
+namespace AmpedRadio\TrackMetadata;
 
-use Mavrck\MusicianProfiler\Audio\AudioFile;
-use Mavrck\MusicianProfiler\Config\FeaturedArtistPlacement;
-use Mavrck\MusicianProfiler\Config\ProfilerConfig;
-use Mavrck\MusicianProfiler\Content\ContentClassification;
-use Mavrck\MusicianProfiler\Name\ParsedName;
-use Mavrck\MusicianProfiler\Name\TrackNameParser;
-use Mavrck\MusicianProfiler\Name\TrackVersion;
+use AmpedRadio\TrackMetadata\Audio\AudioFile;
+use AmpedRadio\TrackMetadata\Config\FeaturedArtistPlacement;
+use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
+use AmpedRadio\TrackMetadata\Content\ContentClassification;
+use AmpedRadio\TrackMetadata\Name\ParsedName;
+use AmpedRadio\TrackMetadata\Name\TrackNameParser;
+use AmpedRadio\TrackMetadata\Name\TrackVersion;
 
 /**
  * Splits names into their parts and decides how they are displayed.

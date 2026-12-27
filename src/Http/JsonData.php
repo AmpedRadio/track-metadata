@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Http;
+namespace AmpedRadio\TrackMetadata\Http;
 
 /**
  * Reads values from decoded JSON without trusting its shape.

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Exception;
+namespace AmpedRadio\TrackMetadata\Exception;
 
 use RuntimeException;
 

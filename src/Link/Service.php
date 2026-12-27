@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Link;
+namespace AmpedRadio\TrackMetadata\Link;
 
 /**
  * The order is the suggested order for showing links.

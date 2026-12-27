@@ -2,43 +2,43 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler;
+namespace AmpedRadio\TrackMetadata;
 
 use InvalidArgumentException;
-use Mavrck\MusicianProfiler\Source\SourceType;
-use Mavrck\MusicianProfiler\Source\SourceInterface;
-use Mavrck\MusicianProfiler\Source\MusicBrainzSource;
-use Mavrck\MusicianProfiler\Source\ItunesSource;
-use Mavrck\MusicianProfiler\Lookup\TrackLookup;
-use Mavrck\MusicianProfiler\Lookup\LookupResult;
-use Mavrck\MusicianProfiler\Http\JsonClient;
+use AmpedRadio\TrackMetadata\Source\SourceType;
+use AmpedRadio\TrackMetadata\Source\SourceInterface;
+use AmpedRadio\TrackMetadata\Source\MusicBrainzSource;
+use AmpedRadio\TrackMetadata\Source\ItunesSource;
+use AmpedRadio\TrackMetadata\Lookup\TrackLookup;
+use AmpedRadio\TrackMetadata\Lookup\LookupResult;
+use AmpedRadio\TrackMetadata\Http\JsonClient;
 use Psr\Http\Client\ClientInterface;
 use Psr\SimpleCache\CacheInterface;
-use Mavrck\MusicianProfiler\Source\ArtistImageSourceInterface;
-use Mavrck\MusicianProfiler\Source\ArtworkSourceInterface;
-use Mavrck\MusicianProfiler\Source\CachedArtistImageSource;
-use Mavrck\MusicianProfiler\Source\TheAudioDbSource;
-use Mavrck\MusicianProfiler\Source\CachedArtworkSource;
-use Mavrck\MusicianProfiler\Source\CachedSource;
-use Mavrck\MusicianProfiler\Source\CoverArtArchiveSource;
+use AmpedRadio\TrackMetadata\Source\ArtistImageSourceInterface;
+use AmpedRadio\TrackMetadata\Source\ArtworkSourceInterface;
+use AmpedRadio\TrackMetadata\Source\CachedArtistImageSource;
+use AmpedRadio\TrackMetadata\Source\TheAudioDbSource;
+use AmpedRadio\TrackMetadata\Source\CachedArtworkSource;
+use AmpedRadio\TrackMetadata\Source\CachedSource;
+use AmpedRadio\TrackMetadata\Source\CoverArtArchiveSource;
 use GuzzleHttp\Client;
-use Mavrck\MusicianProfiler\Audio\AudioFileReaderInterface;
-use Mavrck\MusicianProfiler\Audio\GetId3AudioFileReader;
-use Mavrck\MusicianProfiler\Audio\TagResolver;
-use Mavrck\MusicianProfiler\Config\ProfilerConfig;
-use Mavrck\MusicianProfiler\Download\FileDownloaderInterface;
-use Mavrck\MusicianProfiler\Download\HttpFileDownloader;
-use Mavrck\MusicianProfiler\Download\UrlPolicy;
-use Mavrck\MusicianProfiler\Exception\DownloadFailedException;
-use Mavrck\MusicianProfiler\Exception\UrlNotAllowedException;
-use Mavrck\MusicianProfiler\Content\ContentClassifier;
-use Mavrck\MusicianProfiler\Content\ContentType;
-use Mavrck\MusicianProfiler\Exception\UnreadableFileException;
-use Mavrck\MusicianProfiler\Exception\UnsupportedFormatException;
-use Mavrck\MusicianProfiler\Name\FilenameParser;
-use Mavrck\MusicianProfiler\Name\TrackNameParser;
+use AmpedRadio\TrackMetadata\Audio\AudioFileReaderInterface;
+use AmpedRadio\TrackMetadata\Audio\GetId3AudioFileReader;
+use AmpedRadio\TrackMetadata\Audio\TagResolver;
+use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
+use AmpedRadio\TrackMetadata\Download\FileDownloaderInterface;
+use AmpedRadio\TrackMetadata\Download\HttpFileDownloader;
+use AmpedRadio\TrackMetadata\Download\UrlPolicy;
+use AmpedRadio\TrackMetadata\Exception\DownloadFailedException;
+use AmpedRadio\TrackMetadata\Exception\UrlNotAllowedException;
+use AmpedRadio\TrackMetadata\Content\ContentClassifier;
+use AmpedRadio\TrackMetadata\Content\ContentType;
+use AmpedRadio\TrackMetadata\Exception\UnreadableFileException;
+use AmpedRadio\TrackMetadata\Exception\UnsupportedFormatException;
+use AmpedRadio\TrackMetadata\Name\FilenameParser;
+use AmpedRadio\TrackMetadata\Name\TrackNameParser;
 
-final readonly class MusicianProfiler
+final readonly class TrackProfiler
 {
     private TrackNameParser $names;
 

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Source;
+namespace AmpedRadio\TrackMetadata\Source;
 
-use Mavrck\MusicianProfiler\Http\JsonClient;
-use Mavrck\MusicianProfiler\Link\ArtworkLink;
+use AmpedRadio\TrackMetadata\Http\JsonClient;
+use AmpedRadio\TrackMetadata\Link\ArtworkLink;
 
 final readonly class CoverArtArchiveSource implements ArtworkSourceInterface
 {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Source;
+namespace AmpedRadio\TrackMetadata\Source;
 
 use Psr\SimpleCache\CacheInterface;
 
@@ -12,7 +12,7 @@ use Psr\SimpleCache\CacheInterface;
 final readonly class CachedSource implements SourceInterface, LabelSourceInterface
 {
     /** Change this when the stored format changes, so that old entries are ignored. */
-    public const string PREFIX = 'musician_profiler.v4.';
+    public const string PREFIX = 'track_metadata.v4.';
 
     /** A song nobody knows today may have been added by tomorrow. */
     public const int LONGEST_EMPTY_TTL = 86_400;

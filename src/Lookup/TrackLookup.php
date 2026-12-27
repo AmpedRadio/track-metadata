@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Lookup;
+namespace AmpedRadio\TrackMetadata\Lookup;
 
-use Mavrck\MusicianProfiler\Config\ProfilerConfig;
-use Mavrck\MusicianProfiler\Content\ContentType;
-use Mavrck\MusicianProfiler\Exception\SourceUnavailableException;
-use Mavrck\MusicianProfiler\Link\Service;
-use Mavrck\MusicianProfiler\Link\ServiceLink;
-use Mavrck\MusicianProfiler\Name\TrackVersion;
-use Mavrck\MusicianProfiler\Name\VersionType;
-use Mavrck\MusicianProfiler\Source\ArtistImageSourceInterface;
-use Mavrck\MusicianProfiler\Source\ArtworkSourceInterface;
-use Mavrck\MusicianProfiler\Source\LabelSourceInterface;
-use Mavrck\MusicianProfiler\Source\SourceInterface;
-use Mavrck\MusicianProfiler\Source\TrackCandidate;
-use Mavrck\MusicianProfiler\Source\TrackQuery;
-use Mavrck\MusicianProfiler\TrackProfile;
-use Mavrck\MusicianProfiler\TrackProfileFactory;
+use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
+use AmpedRadio\TrackMetadata\Content\ContentType;
+use AmpedRadio\TrackMetadata\Exception\SourceUnavailableException;
+use AmpedRadio\TrackMetadata\Link\Service;
+use AmpedRadio\TrackMetadata\Link\ServiceLink;
+use AmpedRadio\TrackMetadata\Name\TrackVersion;
+use AmpedRadio\TrackMetadata\Name\VersionType;
+use AmpedRadio\TrackMetadata\Source\ArtistImageSourceInterface;
+use AmpedRadio\TrackMetadata\Source\ArtworkSourceInterface;
+use AmpedRadio\TrackMetadata\Source\LabelSourceInterface;
+use AmpedRadio\TrackMetadata\Source\SourceInterface;
+use AmpedRadio\TrackMetadata\Source\TrackCandidate;
+use AmpedRadio\TrackMetadata\Source\TrackQuery;
+use AmpedRadio\TrackMetadata\TrackProfile;
+use AmpedRadio\TrackMetadata\TrackProfileFactory;
 
 /**
  * Asks each source about a track, in order, and combines the answers that fit.

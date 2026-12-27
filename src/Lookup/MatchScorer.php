@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Lookup;
+namespace AmpedRadio\TrackMetadata\Lookup;
 
-use Mavrck\MusicianProfiler\Name\TrackNameParser;
-use Mavrck\MusicianProfiler\Name\TrackVersion;
-use Mavrck\MusicianProfiler\Name\VersionType;
-use Mavrck\MusicianProfiler\Source\TrackCandidate;
-use Mavrck\MusicianProfiler\Source\TrackQuery;
+use AmpedRadio\TrackMetadata\Name\TrackNameParser;
+use AmpedRadio\TrackMetadata\Name\TrackVersion;
+use AmpedRadio\TrackMetadata\Name\VersionType;
+use AmpedRadio\TrackMetadata\Source\TrackCandidate;
+use AmpedRadio\TrackMetadata\Source\TrackQuery;
 use Normalizer;
 
 /**

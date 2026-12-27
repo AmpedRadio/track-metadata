@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests\Unit\Source;
+namespace AmpedRadio\TrackMetadata\Tests\Unit\Source;
 
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
-use Mavrck\MusicianProfiler\Config\ProfilerConfig;
-use Mavrck\MusicianProfiler\Exception\SourceUnavailableException;
-use Mavrck\MusicianProfiler\Http\JsonClient;
-use Mavrck\MusicianProfiler\Link\ArtistImage;
-use Mavrck\MusicianProfiler\Link\ArtistImageType;
-use Mavrck\MusicianProfiler\MusicianProfiler;
-use Mavrck\MusicianProfiler\Source\SourceInterface;
-use Mavrck\MusicianProfiler\Source\TheAudioDbSource;
-use Mavrck\MusicianProfiler\Source\TrackCandidate;
-use Mavrck\MusicianProfiler\Tests\ArrayCache;
-use Mavrck\MusicianProfiler\Tests\FakeHttpClient;
-use Mavrck\MusicianProfiler\Tests\FakeTimer;
+use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
+use AmpedRadio\TrackMetadata\Exception\SourceUnavailableException;
+use AmpedRadio\TrackMetadata\Http\JsonClient;
+use AmpedRadio\TrackMetadata\Link\ArtistImage;
+use AmpedRadio\TrackMetadata\Link\ArtistImageType;
+use AmpedRadio\TrackMetadata\TrackProfiler;
+use AmpedRadio\TrackMetadata\Source\SourceInterface;
+use AmpedRadio\TrackMetadata\Source\TheAudioDbSource;
+use AmpedRadio\TrackMetadata\Source\TrackCandidate;
+use AmpedRadio\TrackMetadata\Tests\ArrayCache;
+use AmpedRadio\TrackMetadata\Tests\FakeHttpClient;
+use AmpedRadio\TrackMetadata\Tests\FakeTimer;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -84,7 +84,7 @@ final class TheAudioDbSourceTest extends TestCase
         foreach ([null, ''] as $key) {
             $http = new FakeHttpClient([]);
             $config = new ProfilerConfig(sources: [$this->songSource()], theAudioDbKey: $key);
-            $profiler = new MusicianProfiler($config, httpClient: $http);
+            $profiler = new TrackProfiler($config, httpClient: $http);
 
             self::assertSame([], $profiler->lookUp($profiler->fromText('Artist', 'Song'))->artistImages);
             self::assertSame([], $http->requests);
@@ -96,7 +96,7 @@ final class TheAudioDbSourceTest extends TestCase
     {
         $http = new FakeHttpClient(['theaudiodb.com' => [self::ARTIST]]);
         $config = new ProfilerConfig(sources: [$this->songSource()], theAudioDbKey: 'key');
-        $profiler = new MusicianProfiler($config, httpClient: $http, cache: new ArrayCache());
+        $profiler = new TrackProfiler($config, httpClient: $http, cache: new ArrayCache());
         $track = $profiler->fromText('Artist', 'Song');
         $result = $profiler->lookUp($track);
 
@@ -111,7 +111,7 @@ final class TheAudioDbSourceTest extends TestCase
     {
         $http = new FakeHttpClient(['theaudiodb.com' => [new Response(500)]]);
         $config = new ProfilerConfig(sources: [$this->songSource()], theAudioDbKey: 'key');
-        $profiler = new MusicianProfiler($config, httpClient: $http);
+        $profiler = new TrackProfiler($config, httpClient: $http);
         $result = $profiler->lookUp($profiler->fromText('Artist', 'Song'));
 
         self::assertCount(1, $result->matches);

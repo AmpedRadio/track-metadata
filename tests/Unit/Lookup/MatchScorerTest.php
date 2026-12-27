@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests\Unit\Lookup;
+namespace AmpedRadio\TrackMetadata\Tests\Unit\Lookup;
 
-use Mavrck\MusicianProfiler\Lookup\MatchScorer;
-use Mavrck\MusicianProfiler\Name\VersionType;
-use Mavrck\MusicianProfiler\Source\TrackCandidate;
-use Mavrck\MusicianProfiler\Source\TrackQuery;
+use AmpedRadio\TrackMetadata\Lookup\MatchScorer;
+use AmpedRadio\TrackMetadata\Name\VersionType;
+use AmpedRadio\TrackMetadata\Source\TrackCandidate;
+use AmpedRadio\TrackMetadata\Source\TrackQuery;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;

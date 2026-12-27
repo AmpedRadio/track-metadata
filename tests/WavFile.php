@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests;
+namespace AmpedRadio\TrackMetadata\Tests;
 
 /**
  * Builds small WAV files with radio metadata, which ffmpeg cannot write.

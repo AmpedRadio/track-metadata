@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Source;
+namespace AmpedRadio\TrackMetadata\Source;
 
-use Mavrck\MusicianProfiler\Http\JsonData;
-use Mavrck\MusicianProfiler\Link\ArtistImage;
-use Mavrck\MusicianProfiler\Link\ArtistImageType;
-use Mavrck\MusicianProfiler\Link\ArtworkLink;
-use Mavrck\MusicianProfiler\Link\Service;
-use Mavrck\MusicianProfiler\Link\ServiceLink;
+use AmpedRadio\TrackMetadata\Http\JsonData;
+use AmpedRadio\TrackMetadata\Link\ArtistImage;
+use AmpedRadio\TrackMetadata\Link\ArtistImageType;
+use AmpedRadio\TrackMetadata\Link\ArtworkLink;
+use AmpedRadio\TrackMetadata\Link\Service;
+use AmpedRadio\TrackMetadata\Link\ServiceLink;
 
 /**
  * Turns candidates into plain arrays and back, so that any cache can store them.

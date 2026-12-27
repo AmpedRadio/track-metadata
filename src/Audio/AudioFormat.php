@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Audio;
+namespace AmpedRadio\TrackMetadata\Audio;
 
 enum AudioFormat: string
 {
