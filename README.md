@@ -78,7 +78,7 @@ Links and artwork are only returned for matches at or above `minimumConfidence`.
 | Cover Art Archive | Album covers, up to 1200 pixels | No | Needs MusicBrainz as a source, to find the album. Covers belong to their copyright holders |
 | TheAudioDB | Artist photos, logos and backgrounds | Yes, set `theAudioDbKey` | Off until you add a key. Needs MusicBrainz as a source. You must credit TheAudioDB and may not alter logos. The free key is for development, so see their [plans](https://www.theaudiodb.com/pricing) and [terms](https://www.theaudiodb.com/docs_terms_of_use.php) |
 
-You are responsible for following each service's terms. Set `userAgent` to your app's name and a way to reach you, because MusicBrainz asks for it.
+See [Choosing services](docs/choosing-services.md) for costs, test results and suggested setups. You are responsible for following each service's terms. Set `userAgent` to your app's name and a way to reach you, because MusicBrainz asks for it.
 
 A busy source is retried for up to `maxWait` seconds per request, so a lookup can take a while. Run it in the background when someone is waiting. Calls are paced within one PHP process only.
 
