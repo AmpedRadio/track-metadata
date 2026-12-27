@@ -77,6 +77,37 @@ final class MusicBrainzSourceTest extends TestCase
     }
 
     #[Test]
+    public function it_picks_the_edition_sold_in_the_country(): void
+    {
+        $edition = static fn(string $id, string $country, string $date): array => [
+            'id' => $id, 'title' => 'Album', 'country' => $country, 'date' => $date, 'release-group' => ['id' => 'group', 'primary-type' => 'Album'],
+        ];
+        $recording = ['releases' => [$edition('japan', 'JP', '1967'), $edition('reissue', 'US', '1987'), $edition('us', 'US', '1968')]] + self::RECORDING;
+        $ids = [];
+
+        foreach (['US', 'CA'] as $country) {
+            $http = new FakeHttpClient(['recording' => [['recordings' => [$recording]]]]);
+            $ids[] = $this->source($http)->search(new TrackQuery('First', 'Test Song', country: $country))[0]->releaseId ?? null;
+        }
+
+        self::assertSame(['us', 'japan'], $ids);
+    }
+
+    #[Test]
+    public function it_finds_the_record_label(): void
+    {
+        $http = new FakeHttpClient(['release/' => [
+            ['label-info' => [['label' => null], ['label' => ['name' => 'Sub Pop']]]],
+            ['label-info' => [['label' => ['name' => '[no label]']]]],
+            [],
+        ]]);
+        $source = $this->source($http);
+
+        self::assertSame(['Sub Pop', null, null], [$source->label('a'), $source->label('b'), $source->label('c')]);
+        self::assertStringContainsString('release/a?inc=labels', $http->urls()[0]);
+    }
+
+    #[Test]
     public function it_leaves_out_versions_nobody_asked_for(): void
     {
         $http = new FakeHttpClient(['recording' => [[], []]]);

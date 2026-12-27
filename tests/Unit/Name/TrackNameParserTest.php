@@ -23,6 +23,7 @@ final class TrackNameParserTest extends TestCase
     #[TestWith(['Santana Featuring Rob Thomas', 'Santana', ['Rob Thomas']])]
     #[TestWith(['Simon & Garfunkel', 'Simon & Garfunkel', []])]
     #[TestWith(['Earth, Wind & Fire', 'Earth, Wind & Fire', []])]
+    #[TestWith(['B Squared f/Eli Boyer', 'B Squared', ['Eli Boyer']])]
     #[TestWith(['Six Ft Under', 'Six Ft Under', []])]
     #[TestWith(['Little Feat', 'Little Feat', []])]
     public function it_cleans_artists(string $text, string $name, array $featured): void
@@ -44,6 +45,12 @@ final class TrackNameParserTest extends TestCase
     #[TestWith(['Hurt - Live - Remastered', 'Hurt', ['live: Live', 'remaster: Remastered']])]
     #[TestWith(['One (Live / Remastered 2005)', 'One', ['live: Live / Remastered 2005']])]
     #[TestWith(['Blue Monday (Extended Mix)', 'Blue Monday', ['extended: Extended Mix']])]
+    #[TestWith(["Nothin' But A Good Time (88)", "Nothin' But A Good Time", []])]
+    #[TestWith(['Makings of Tomorrow (from the Netflix Film "14TH")', 'Makings of Tomorrow', []])]
+    #[TestWith(['Let It Go [From "Frozen"]', 'Let It Go', []])]
+    #[TestWith(['The Time Machine (1960)', 'The Time Machine (1960)', []])]
+    #[TestWith(['Letter (From a Friend)', 'Letter (From a Friend)', []])]
+    #[TestWith(['(88)', '(88)', []])]
     #[TestWith(['Time (You and I)', 'Time (You and I)', []])]
     #[TestWith(['Live and Let Die', 'Live and Let Die', []])]
     #[TestWith(['Medley (Live and Let Die)', 'Medley (Live and Let Die)', []])]
@@ -80,5 +87,16 @@ final class TrackNameParserTest extends TestCase
     public function it_splits_combined_text(string $text, ?string $artist, string $title): void
     {
         self::assertSame(['artist' => $artist, 'title' => $title], new TrackNameParser()->split($text));
+    }
+
+    #[Test]
+    #[TestWith(['So Wicked f/Eli Boyer', 'So Wicked', 'Eli Boyer'])]
+    #[TestWith(['About You (w/D.Grohl & P.Smear)', 'About You', 'D.Grohl & P.Smear'])]
+    public function it_reads_the_short_forms_stations_use_for_featured_artists(string $text, string $name, string $featured): void
+    {
+        $title = new TrackNameParser()->title($text);
+
+        self::assertSame($name, $title->name);
+        self::assertSame([$featured], $title->featuredArtists);
     }
 }

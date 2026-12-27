@@ -13,6 +13,7 @@ use Mavrck\MusicianProfiler\Name\TrackVersion;
 use Mavrck\MusicianProfiler\Name\VersionType;
 use Mavrck\MusicianProfiler\Source\ArtistImageSourceInterface;
 use Mavrck\MusicianProfiler\Source\ArtworkSourceInterface;
+use Mavrck\MusicianProfiler\Source\LabelSourceInterface;
 use Mavrck\MusicianProfiler\Source\SourceInterface;
 use Mavrck\MusicianProfiler\Source\TrackCandidate;
 use Mavrck\MusicianProfiler\Source\TrackQuery;
@@ -55,7 +56,7 @@ final readonly class TrackLookup
             title: $track->title,
             album: $track->album,
             isrc: $track->isrc,
-            duration: $track->file?->duration,
+            duration: $track->duration,
             featuredArtists: $track->featuredArtists,
             versions: array_map(static fn(TrackVersion $version): VersionType => $version->type, $track->versions),
             country: $country,
@@ -101,7 +102,20 @@ final readonly class TrackLookup
         $found = array_map(static fn(TrackMatch $match): TrackCandidate => $match->candidate, $matches);
 
         $improved = $this->improve($track, $found, $original);
-        $releaseGroupId = $this->releaseGroupId($track, $improved, $found);
+        $release = $this->release($track, $improved, $found);
+        $releaseGroupId = $release?->releaseGroupId;
+
+        if ($this->config->includeLabel && $improved->label === null && $release?->releaseId !== null) {
+            foreach ($searchable as $source) {
+                try {
+                    $label = $source->name() === $release->source && $source instanceof LabelSourceInterface ? $source->label($release->releaseId) : null;
+                    $improved = $label === null ? $improved : $improved->withLabel($label);
+                } catch (SourceUnavailableException $exception) {
+                    $problems[$source->name()] = $exception->getMessage();
+                }
+            }
+        }
+
 
         $artistId = array_find(array_column($found, 'artistId'), static fn(mixed $id): bool => $id !== null);
         $artistImages = [];
@@ -137,18 +151,18 @@ final readonly class TrackLookup
     }
 
     /**
-     * The album to fetch a cover for, unless it would be a different album than the profile names.
+     * The match whose album has the right cover and label, unless it would be a different album than the profile names.
      *
      * @param list<TrackCandidate> $found
      */
-    private function releaseGroupId(TrackProfile $track, TrackProfile $improved, array $found): ?string
+    private function release(TrackProfile $track, TrackProfile $improved, array $found): ?TrackCandidate
     {
         foreach ($found as $candidate) {
             // When the track named its album, the source already looked for that one.
             $fits = $track->album !== null || $this->scorer->isSameAlbum($improved->album ?? '', $candidate->album ?? '');
 
             if ($candidate->releaseGroupId !== null && $fits) {
-                return $candidate->releaseGroupId;
+                return $candidate;
             }
         }
 
@@ -245,6 +259,7 @@ final readonly class TrackLookup
             isrc: $isrc,
             genre: $genre,
             year: $year,
+            label: $track->label,
         );
     }
 

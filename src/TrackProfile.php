@@ -19,6 +19,7 @@ final readonly class TrackProfile
      * @param string|null $title The title, without featured artists or version labels.
      * @param list<string> $featuredArtists
      * @param list<TrackVersion> $versions
+     * @param float|null $duration In seconds.
      * @param AudioFile|null $file The original, unchanged values, when the profile came from a file.
      */
     public function __construct(
@@ -35,9 +36,15 @@ final readonly class TrackProfile
         public ?string $genre = null,
         public ?string $label = null,
         public ?int $year = null,
+        public ?float $duration = null,
         public ?int $trackNumber = null,
         public ?int $trackTotal = null,
         public ContentClassification $classification = new ContentClassification(ContentType::Unknown),
         public ?AudioFile $file = null,
     ) {}
+
+    public function withLabel(string $label): self
+    {
+        return clone($this, ['label' => $label]);
+    }
 }

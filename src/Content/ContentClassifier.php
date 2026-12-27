@@ -35,6 +35,22 @@ final readonly class ContentClassifier
     }
 
     /**
+     * For text without a category. Looks for phrases that no song title is likely to have.
+     */
+    public function classifyText(?string ...$texts): ContentClassification
+    {
+        foreach ($this->config->notSongPhrases as $phrase) {
+            foreach (array_filter($texts) as $text) {
+                if (preg_match('/(?<![\p{L}\p{N}])' . preg_quote($phrase, '/') . '(?![\p{L}\p{N}])/iu', $text) === 1) {
+                    return new ContentClassification(ContentType::NotSong, "text: {$phrase}");
+                }
+            }
+        }
+
+        return new ContentClassification(ContentType::Unknown);
+    }
+
+    /**
      * @param list<string> $wanted
      */
     private function firstMatch(AudioFile $file, array $wanted, ContentType $type): ?ContentClassification

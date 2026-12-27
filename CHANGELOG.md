@@ -19,3 +19,7 @@ Notable changes to this project are documented here, following [Keep a Changelog
 - Add artist photos, logos and backgrounds from TheAudioDB, when given a key.
 - Match an artist named in a longer credit, such as Prince in "Prince & The Revolution".
 - Add a guide to choosing services.
+- Read "f/" and "w/" as featured artists, and leave out film notes and short years in titles.
+- Recognise station IDs in text.
+- Look up the record label when asked.
+- Accept a duration, year, label and ISRC along with text.

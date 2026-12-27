@@ -23,13 +23,13 @@ final readonly class TrackProfileFactory
     ) {}
 
     /**
-     * @param array{isrc?: string|null, genre?: string|null, label?: string|null, year?: int|null, trackNumber?: int|null, trackTotal?: int|null, classification?: ContentClassification, file?: AudioFile} $details
+     * @param array{isrc?: string|null, genre?: string|null, label?: string|null, year?: int|null, duration?: float|null, trackNumber?: int|null, trackTotal?: int|null, classification?: ContentClassification, file?: AudioFile} $details
      */
     public function create(?string $artist, ?string $title, ?string $album, array $details = []): TrackProfile
     {
         $parsedArtist = $this->names->artist($artist ?? '');
         $parsedTitle = $this->names->title($title ?? '');
-        $featured = $this->unique([...$parsedArtist->featuredArtists, ...$parsedTitle->featuredArtists]);
+        $featured = $this->featured($parsedArtist->name, [...$parsedArtist->featuredArtists, ...$parsedTitle->featuredArtists]);
         $album = $this->names->tidy($album ?? '');
 
         return new TrackProfile(
@@ -57,9 +57,10 @@ final readonly class TrackProfileFactory
         ?string $isrc,
         ?string $genre,
         ?int $year,
+        ?string $label,
     ): TrackProfile {
         $renamed = $this->create($artist, $title, $album);
-        $featured = $this->unique([...$renamed->featuredArtists, ...$track->featuredArtists]);
+        $featured = $this->featured($renamed->artist ?? '', [...$renamed->featuredArtists, ...$track->featuredArtists]);
         $parsedTitle = new ParsedName($renamed->title ?? '', versions: $renamed->versions ?: $track->versions);
 
         return new TrackProfile(
@@ -74,8 +75,9 @@ final readonly class TrackProfileFactory
             versions: $parsedTitle->versions,
             isrc: $isrc,
             genre: $genre,
-            label: $track->label,
+            label: $label,
             year: $year,
+            duration: $track->duration,
             trackNumber: $track->trackNumber,
             trackTotal: $track->trackTotal,
             classification: $track->classification,
@@ -108,16 +110,21 @@ final readonly class TrackProfileFactory
     }
 
     /**
+     * Leaves out repeats, and anyone the main artist's name already mentions.
+     *
      * @param list<string> $names
      *
      * @return list<string>
      */
-    private function unique(array $names): array
+    private function featured(string $artist, array $names): array
     {
+        $credited = array_map(mb_strtolower(...), $this->names->creditedNames($artist));
         $unique = [];
 
         foreach ($names as $name) {
-            $unique[mb_strtolower($name)] ??= $name;
+            if (array_diff(array_map(mb_strtolower(...), $this->names->creditedNames($name)), $credited) !== []) {
+                $unique[mb_strtolower($name)] ??= $name;
+            }
         }
 
         return array_values($unique);

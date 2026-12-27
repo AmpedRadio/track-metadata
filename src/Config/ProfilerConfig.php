@@ -47,15 +47,21 @@ final readonly class ProfilerConfig
         'test tone', 'test tones', 'tst', 'test',
     ];
 
+    public const array DEFAULT_NOT_SONG_PHRASES = [
+        'station id', 'station ids', 'station ident', 'station identification', 'legal id', 'public service announcement',
+    ];
+
     public const array DEFAULT_SONG_CATEGORIES = ['music', 'mus', 'musc', 'song', 'songs'];
 
     /**
      * @param list<VersionType> $hiddenVersions Version labels left out of the display title.
      * @param FeaturedArtistPlacement $featuredArtistPlacement Where featured artists are displayed.
      * @param list<string> $notSongCategories Categories that mark a file as not a song.
+     * @param list<string> $notSongPhrases Words in an artist or title that mark it as not a song.
      * @param list<string> $songCategories Categories that mark a file as a song.
      * @param bool $includeEmbeddedArtwork Whether to return the image data stored in a file.
      * @param list<SourceType|SourceInterface|ArtworkSourceInterface|ArtistImageSourceInterface> $sources Where to look tracks up, in order of preference.
+     * @param bool $includeLabel Whether to look up the record label. This takes one more MusicBrainz request per song.
      * @param string $country Two-letter code of the store to search.
      * @param float $minimumConfidence How sure a match must be, from 0 to 1, before it is used.
      * @param float $maxWait The most seconds to wait for a busy source, per request.
@@ -70,9 +76,11 @@ final readonly class ProfilerConfig
         public array $hiddenVersions = [VersionType::Remaster],
         public FeaturedArtistPlacement $featuredArtistPlacement = FeaturedArtistPlacement::WithArtist,
         public array $notSongCategories = self::DEFAULT_NOT_SONG_CATEGORIES,
+        public array $notSongPhrases = self::DEFAULT_NOT_SONG_PHRASES,
         public array $songCategories = self::DEFAULT_SONG_CATEGORIES,
         public bool $includeEmbeddedArtwork = false,
         public array $sources = [SourceType::Itunes, SourceType::MusicBrainz, SourceType::CoverArtArchive],
+        public bool $includeLabel = false,
         public string $country = 'US',
         public float $minimumConfidence = 0.8,
         public float $maxWait = 10.0,
