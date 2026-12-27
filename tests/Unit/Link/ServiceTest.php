@@ -25,4 +25,12 @@ final class ServiceTest extends TestCase
     {
         self::assertSame($expected, Service::fromUrl($url));
     }
+    #[Test]
+    #[TestWith(['javascript://open.spotify.com/%0aalert(1)'])]
+    #[TestWith(['//open.spotify.com/track/1'])]
+    public function it_only_accepts_web_addresses(string $url): void
+    {
+        self::assertNull(Service::fromUrl($url));
+    }
+
 }

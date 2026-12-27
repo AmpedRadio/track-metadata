@@ -23,9 +23,7 @@ final class UrlPolicyTest extends TestCase
     #[TestWith(['http://[::1]:8000/a.mp3'])]
     public function it_allows_listed_hosts(string $url): void
     {
-        $this->expectNotToPerformAssertions();
-
-        new UrlPolicy(self::HOSTS)->check($url);
+        self::assertSame('/a.mp3', new UrlPolicy(self::HOSTS)->check($url)->getPath());
     }
 
     #[Test]
@@ -41,6 +39,8 @@ final class UrlPolicyTest extends TestCase
     #[TestWith(['http://2130706433:8000/a.mp3'])]
     #[TestWith(['http://169.254.169.254/latest/meta-data'])]
     #[TestWith(['https://cdn.example.com@evil.test/a.mp3'])]
+    #[TestWith(['http://a%2F.station.example/a.mp3'])]
+    #[TestWith(['http://a%00.station.example/a.mp3'])]
     #[TestWith(['https://user:pass@cdn.example.com/a.mp3'])]
     #[TestWith(['https://evil.test\@cdn.example.com/a.mp3'])]
     #[TestWith(['https://evil.test#@cdn.example.com/a.mp3'])]

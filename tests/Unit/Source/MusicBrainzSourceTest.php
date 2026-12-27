@@ -13,6 +13,7 @@ use AmpedRadio\TrackMetadata\Source\TrackQuery;
 use AmpedRadio\TrackMetadata\Tests\FakeHttpClient;
 use AmpedRadio\TrackMetadata\Tests\FakeTimer;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class MusicBrainzSourceTest extends TestCase
@@ -123,7 +124,7 @@ final class MusicBrainzSourceTest extends TestCase
     #[Test]
     public function it_tries_the_isrc_first(): void
     {
-        $http = new FakeHttpClient(['query=isrc%3AUSABC9912345' => [['recordings' => [self::RECORDING]]]]);
+        $http = new FakeHttpClient(['query=isrc%3A%22USABC9912345%22' => [['recordings' => [self::RECORDING]]]]);
 
         self::assertCount(1, $this->source($http)->search(new TrackQuery('First', 'Test Song', isrc: 'USABC9912345')));
         self::assertCount(1, $http->requests);
@@ -154,6 +155,36 @@ final class MusicBrainzSourceTest extends TestCase
         self::assertSame(Service::Spotify, $candidate->links[0]->service);
         self::assertSame('https://open.spotify.com/track/1', $candidate->links[0]->url);
         self::assertSame(['USABC9900001'], $candidate->isrcs);
+    }
+
+    #[Test]
+    #[TestWith([', and '])]
+    #[TestWith([' & '])]
+    #[TestWith([', '])]
+    #[TestWith(['/'])]
+    public function it_keeps_the_text_between_artists_and_finds_the_right_one(string $joinPhrase): void
+    {
+        $recording = ['artist-credit' => [
+            ['name' => 'Queen', 'joinphrase' => $joinPhrase, 'artist' => ['id' => 'queen']],
+            ['name' => 'David Bowie', 'artist' => ['id' => 'bowie']],
+        ]] + self::RECORDING;
+        $http = new FakeHttpClient(['recording' => [['recordings' => [$recording]]]]);
+        $candidate = $this->source($http)->search(new TrackQuery('David Bowie', 'Test Song'))[0];
+
+        self::assertSame("Queen{$joinPhrase}David Bowie", $candidate->artist);
+        self::assertSame('bowie', $candidate->artistId);
+    }
+
+    #[Test]
+    #[TestWith([VersionType::Extended])]
+    #[TestWith([VersionType::RadioEdit])]
+    #[TestWith([VersionType::Remix])]
+    public function it_does_not_exclude_mixes_when_one_is_wanted(VersionType $version): void
+    {
+        $http = new FakeHttpClient(['recording' => [[]]]);
+        $this->source($http)->search(new TrackQuery('Artist', 'Song', versions: [$version]));
+
+        self::assertStringContainsString('NOT comment:(live OR karaoke OR demo)', $http->urls()[0]);
     }
 
     private function source(FakeHttpClient $http): MusicBrainzSource

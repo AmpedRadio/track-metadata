@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Tests\Unit\Download;
 
-use GuzzleHttp\Client;
-use GuzzleHttp\Exception\ConnectException;
-use GuzzleHttp\Handler\MockHandler;
-use GuzzleHttp\HandlerStack;
-use GuzzleHttp\Psr7\Request;
-use GuzzleHttp\Psr7\Response;
-use GuzzleHttp\Psr7\Utils;
 use AmpedRadio\TrackMetadata\Download\HttpFileDownloader;
 use AmpedRadio\TrackMetadata\Download\UrlPolicy;
 use AmpedRadio\TrackMetadata\Exception\DownloadFailedException;
 use AmpedRadio\TrackMetadata\Exception\UrlNotAllowedException;
+use Closure;
+use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\PromiseInterface;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
+use GuzzleHttp\Psr7\Utils;
+use Override;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Throwable;
@@ -27,12 +31,14 @@ final class HttpFileDownloaderTest extends TestCase
 
     private MockHandler $responses;
 
+    #[Override]
     protected function setUp(): void
     {
         $this->path = sys_get_temp_dir() . '/' . uniqid('download-', true);
         $this->responses = new MockHandler();
     }
 
+    #[Override]
     protected function tearDown(): void
     {
         if (is_file($this->path)) {
@@ -99,24 +105,25 @@ final class HttpFileDownloaderTest extends TestCase
         $this->responses->append(new Response(404));
         $this->assertFails(DownloadFailedException::class, 'status 404');
 
-        $this->responses->append(new ConnectException('No route', new Request('GET', self::URL)));
-        $this->assertFails(DownloadFailedException::class, 'No route');
+        $noRoute = new ConnectException('No route', new Request('GET', self::URL));
+        $this->assertFails(DownloadFailedException::class, 'No route', static fn(): PromiseInterface => Create::rejectionFor($noRoute));
     }
 
-    private function download(): void
+    private function download(?Closure $handler = null): void
     {
-        $client = new Client(['handler' => HandlerStack::create($this->responses)]);
+        $client = new Client(['handler' => HandlerStack::create($handler ?? $this->responses)]);
 
         new HttpFileDownloader(new UrlPolicy(['cdn.example.com']), 100, 5.0, 'test', $client)->download(self::URL, $this->path);
     }
 
     /**
      * @param class-string<Throwable> $type
+     * @param Closure|null $handler Answers instead of the prepared responses.
      */
-    private function assertFails(string $type, string $message = ''): void
+    private function assertFails(string $type, string $message = '', ?Closure $handler = null): void
     {
         try {
-            $this->download();
+            $this->download($handler);
         } catch (Throwable $exception) {
             self::assertInstanceOf($type, $exception);
             self::assertStringContainsString($message, $exception->getMessage());

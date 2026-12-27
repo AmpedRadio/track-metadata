@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Lookup;
 
+use AmpedRadio\TrackMetadata\Config\CountryCode;
 use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
 use AmpedRadio\TrackMetadata\Content\ContentType;
-use AmpedRadio\TrackMetadata\Exception\SourceUnavailableException;
+use AmpedRadio\TrackMetadata\Exception\InvalidArgumentException;
+use AmpedRadio\TrackMetadata\Link\ArtistImage;
+use AmpedRadio\TrackMetadata\Link\ArtworkLink;
 use AmpedRadio\TrackMetadata\Link\Service;
 use AmpedRadio\TrackMetadata\Link\ServiceLink;
 use AmpedRadio\TrackMetadata\Name\TrackVersion;
@@ -39,16 +42,21 @@ final readonly class TrackLookup
         private MatchScorer $scorer = new MatchScorer(),
     ) {}
 
+    /**
+     * @param string|null $country Two-letter code, instead of the configured one.
+     *
+     * @throws InvalidArgumentException when the country is not a two-letter code
+     */
     public function find(TrackProfile $track, ?string $country = null, bool $evenIfNotSong = false): LookupResult
     {
-        $country = strtoupper($country ?? $this->config->country);
+        $country = $country === null ? $this->config->country : new CountryCode($country)->value;
 
         if ($track->artist === null || $track->title === null) {
-            return new LookupResult($track, $track, $country);
+            return new LookupResult(track: $track, original: $track, country: $country);
         }
 
         if ($track->classification->type === ContentType::NotSong && ! $evenIfNotSong) {
-            return new LookupResult($track, $track, $country, skipped: true);
+            return new LookupResult(track: $track, original: $track, country: $country, skipped: true);
         }
 
         $query = new TrackQuery(
@@ -58,96 +66,164 @@ final readonly class TrackLookup
             isrc: $track->isrc,
             duration: $track->duration,
             featuredArtists: $track->featuredArtists,
-            versions: array_map(static fn(TrackVersion $version): VersionType => $version->type, $track->versions),
+            versions: $this->versionTypes($track),
             country: $country,
         );
-        $matches = [];
-        $candidates = [];
-        $problems = [];
-        $rankings = [];
-        $artwork = [];
-        $searchable = array_filter($this->sources, static fn(object $source): bool => $source instanceof SourceInterface);
+        $log = new ProblemLog();
 
-        foreach ($searchable as $index => $source) {
-            try {
-                $rankings[$index] = $this->rank($query, $source->search($query));
-            } catch (SourceUnavailableException $exception) {
-                $problems[$source->name()] = $exception->getMessage();
-            }
-        }
-
+        $rankings = $this->search($query, $log);
         $original = $this->originalRelease($rankings);
         $album = $track->album ?? $original?->album;
-
-        foreach ($rankings as $index => $ranked) {
-            $source = $searchable[$index];
-            $ranked = $this->preferAlbum($ranked, $album);
-            array_push($candidates, ...array_slice($ranked, 0, self::CANDIDATES_PER_SOURCE));
-
-            if ($ranked === [] || $ranked[0]->confidence < $this->config->minimumConfidence) {
-                continue;
-            }
-
-            try {
-                $matches[] = new TrackMatch($source->complete($ranked[0]->candidate), $ranked[0]->confidence);
-            } catch (SourceUnavailableException $exception) {
-                $problems[$source->name()] = $exception->getMessage();
-                $matches[] = $ranked[0];
-            }
-
-            $artwork[$index] = $matches[count($matches) - 1]->candidate->artwork;
-        }
-
-        usort($candidates, static fn(TrackMatch $a, TrackMatch $b): int => $b->confidence <=> $a->confidence);
-        $found = array_map(static fn(TrackMatch $match): TrackCandidate => $match->candidate, $matches);
+        $rankings = array_map(fn(array $ranked): array => $this->preferAlbum($ranked, $album), $rankings);
+        $matches = $this->bestMatches($rankings, $log);
+        $found = array_values(array_map(static fn(TrackMatch $match): TrackCandidate => $match->candidate, $matches));
 
         $improved = $this->improve($track, $found, $original);
         $release = $this->release($track, $improved, $found);
-        $releaseGroupId = $release?->releaseGroupId;
-
-        if ($this->config->includeLabel && $improved->label === null && $release?->releaseId !== null) {
-            foreach ($searchable as $source) {
-                try {
-                    $label = $source->name() === $release->source && $source instanceof LabelSourceInterface ? $source->label($release->releaseId) : null;
-                    $improved = $label === null ? $improved : $improved->withLabel($label);
-                } catch (SourceUnavailableException $exception) {
-                    $problems[$source->name()] = $exception->getMessage();
-                }
-            }
-        }
-
-
-        $artistId = array_find(array_column($found, 'artistId'), static fn(mixed $id): bool => $id !== null);
-        $artistImages = [];
-
-        foreach ($this->sources as $index => $source) {
-            try {
-                if ($source instanceof ArtworkSourceInterface && $releaseGroupId !== null) {
-                    $artwork[$index] = $source->artwork($releaseGroupId);
-                }
-
-                if ($source instanceof ArtistImageSourceInterface && $artistId !== null) {
-                    array_push($artistImages, ...$source->artistImages($artistId));
-                }
-            } catch (SourceUnavailableException $exception) {
-                $problems[$source->name()] = $exception->getMessage();
-            }
-        }
-
-        ksort($artwork);
+        $improved = $this->addLabel($improved, $release, $log);
+        $artwork = $this->artwork($matches, $release?->releaseGroupId, $log);
+        $artistImages = $this->artistImages($found, $log);
 
         return new LookupResult(
             track: $improved,
             original: $track,
             country: $country,
-            confidence: max([0.0, ...array_map(static fn(TrackMatch $match): float => $match->confidence, $matches)]),
+            confidence: max([0.0, ...array_values(array_map(static fn(TrackMatch $match): float => $match->confidence, $matches))]),
             links: $this->links($found),
-            artwork: array_merge(...array_values($artwork)),
-            matches: $matches,
-            candidates: $candidates,
-            problems: $problems,
+            artwork: $artwork,
+            matches: array_values($matches),
+            candidates: $this->suggestions($rankings),
+            problems: $log->problems,
             artistImages: $artistImages,
         );
+    }
+
+    /**
+     * @return list<VersionType>
+     */
+    private function versionTypes(TrackProfile $track): array
+    {
+        return array_map(static fn(TrackVersion $version): VersionType => $version->type, $track->versions);
+    }
+
+    /**
+     * @return array<int, list<TrackMatch>> What each source suggested, best first, by the source's position.
+     */
+    private function search(TrackQuery $query, ProblemLog $log): array
+    {
+        $rankings = [];
+
+        foreach ($this->sources as $index => $source) {
+            if ($source instanceof SourceInterface) {
+                $candidates = $log->attempt($source->name(), static fn(): array => $source->search($query), fallback: []);
+                $rankings[$index] = $this->rank($query, $candidates);
+            }
+        }
+
+        return $rankings;
+    }
+
+    /**
+     * Takes the best suggestion from each source, if it is good enough, and has the source add its details.
+     *
+     * @param array<int, list<TrackMatch>> $rankings
+     *
+     * @return array<int, TrackMatch> By the source's position.
+     */
+    private function bestMatches(array $rankings, ProblemLog $log): array
+    {
+        $matches = [];
+
+        foreach ($this->sources as $index => $source) {
+            $best = array_first($rankings[$index] ?? []);
+
+            if ($source instanceof SourceInterface && $best !== null && $best->confidence >= $this->config->minimumConfidence) {
+                $matches[$index] = new TrackMatch(
+                    candidate: $log->attempt($source->name(), static fn(): TrackCandidate => $source->complete($best->candidate), fallback: $best->candidate),
+                    confidence: $best->confidence,
+                );
+            }
+        }
+
+        return $matches;
+    }
+
+    /**
+     * @param array<int, list<TrackMatch>> $rankings
+     *
+     * @return list<TrackMatch> Best first.
+     */
+    private function suggestions(array $rankings): array
+    {
+        $suggestions = array_merge(...array_values(array_map(
+            static fn(array $ranked): array => array_slice($ranked, 0, self::CANDIDATES_PER_SOURCE),
+            $rankings,
+        )));
+        usort($suggestions, static fn(TrackMatch $a, TrackMatch $b): int => $b->confidence <=> $a->confidence);
+
+        return $suggestions;
+    }
+
+    private function addLabel(TrackProfile $track, ?TrackCandidate $release, ProblemLog $log): TrackProfile
+    {
+        $releaseId = $release?->releaseId;
+
+        if (! $this->config->includeLabel || $track->label !== null || $releaseId === null) {
+            return $track;
+        }
+
+        foreach ($this->sources as $source) {
+            if ($source instanceof SourceInterface && $source instanceof LabelSourceInterface && $source->name() === $release->source) {
+                $label = $log->attempt($source->name(), static fn(): ?string => $source->label($releaseId), fallback: null);
+
+                return $label === null ? $track : $track->withLabel($label);
+            }
+        }
+
+        return $track;
+    }
+
+    /**
+     * @param array<int, TrackMatch> $matches By the source's position.
+     *
+     * @return list<ArtworkLink> In the order of the sources.
+     */
+    private function artwork(array $matches, ?string $releaseGroupId, ProblemLog $log): array
+    {
+        $artwork = [];
+
+        foreach ($this->sources as $index => $source) {
+            $artwork[] = isset($matches[$index]) ? $matches[$index]->candidate->artwork : [];
+
+            if ($source instanceof ArtworkSourceInterface && $releaseGroupId !== null) {
+                $artwork[] = $log->attempt($source->name(), static fn(): array => $source->artwork($releaseGroupId), fallback: []);
+            }
+        }
+
+        return array_merge(...$artwork);
+    }
+
+    /**
+     * @param list<TrackCandidate> $found
+     *
+     * @return list<ArtistImage>
+     */
+    private function artistImages(array $found, ProblemLog $log): array
+    {
+        $artistId = array_find($found, static fn(TrackCandidate $candidate): bool => $candidate->artistId !== null)?->artistId;
+        $images = [];
+
+        if ($artistId === null) {
+            return [];
+        }
+
+        foreach ($this->sources as $source) {
+            if ($source instanceof ArtistImageSourceInterface) {
+                $images[] = $log->attempt($source->name(), static fn(): array => $source->artistImages($artistId), fallback: []);
+            }
+        }
+
+        return array_merge(...$images);
     }
 
     /**
@@ -177,7 +253,10 @@ final readonly class TrackLookup
     private function rank(TrackQuery $query, array $candidates): array
     {
         $ranked = array_map(
-            fn(TrackCandidate $candidate): TrackMatch => new TrackMatch($candidate, round($this->scorer->score($query, $candidate), 3)),
+            fn(TrackCandidate $candidate): TrackMatch => new TrackMatch(
+                candidate: $candidate,
+                confidence: round($this->scorer->score($query, $candidate), precision: 3),
+            ),
             $candidates,
         );
         $ranked = array_filter($ranked, static fn(TrackMatch $match): bool => $match->confidence >= self::WORTH_MENTIONING);
@@ -195,7 +274,7 @@ final readonly class TrackLookup
     private function originalRelease(array $rankings): ?TrackCandidate
     {
         foreach ($rankings as $ranked) {
-            $best = $ranked[0] ?? null;
+            $best = array_first($ranked);
 
             if ($best !== null && $best->confidence >= $this->config->minimumConfidence && $best->candidate->isOriginalAlbum) {
                 return $best->candidate;
@@ -243,10 +322,15 @@ final readonly class TrackLookup
             }
         }
 
+        $versions = $this->versionTypes($track);
         [$isrc, $genre, $year] = [$track->isrc, $track->genre, $track->year ?? $original?->year];
 
         foreach ($found as $candidate) {
-            $isrc ??= $candidate->isrcs[0] ?? null;
+            // The code belongs to one exact recording, so another version's would be wrong.
+            if ($this->scorer->isSameVersion($versions, $candidate)) {
+                $isrc ??= array_first($candidate->isrcs);
+            }
+
             $genre ??= $candidate->genre;
             $year ??= $candidate->year;
         }
@@ -259,7 +343,6 @@ final readonly class TrackLookup
             isrc: $isrc,
             genre: $genre,
             year: $year,
-            label: $track->label,
         );
     }
 

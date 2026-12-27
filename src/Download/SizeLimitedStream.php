@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Download;
 
-use GuzzleHttp\Psr7\StreamDecoratorTrait;
 use AmpedRadio\TrackMetadata\Exception\DownloadFailedException;
+use GuzzleHttp\Psr7\StreamDecoratorTrait;
+use Override;
 use Psr\Http\Message\StreamInterface;
 
 /**
@@ -22,6 +23,7 @@ final class SizeLimitedStream implements StreamInterface
         private readonly int $limit,
     ) {}
 
+    #[Override]
     public function write(string $string): int
     {
         $this->written += strlen($string);

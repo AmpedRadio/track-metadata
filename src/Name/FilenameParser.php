@@ -10,15 +10,12 @@ final readonly class FilenameParser
         private TrackNameParser $names = new TrackNameParser(),
     ) {}
 
-    /**
-     * @return array{artist: string|null, title: string|null}
-     */
-    public function parse(string $filename): array
+    public function parse(string $filename): ArtistTitle
     {
         $name = pathinfo(str_replace('\\', '/', $filename), PATHINFO_FILENAME);
         $name = $this->withoutTrackNumber($this->names->tidy(str_replace('_', ' ', $name)));
 
-        return $name === '' ? ['artist' => null, 'title' => null] : $this->names->split($name);
+        return $name === '' ? new ArtistTitle(artist: null, title: null) : $this->names->split($name);
     }
 
     /**

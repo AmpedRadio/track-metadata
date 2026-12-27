@@ -9,10 +9,12 @@ use AmpedRadio\TrackMetadata\Link\ArtworkLink;
 use AmpedRadio\TrackMetadata\Link\Service;
 use AmpedRadio\TrackMetadata\Link\ServiceLink;
 use AmpedRadio\TrackMetadata\Source\CachedSource;
+use AmpedRadio\TrackMetadata\Source\SourceCache;
 use AmpedRadio\TrackMetadata\Source\SourceInterface;
 use AmpedRadio\TrackMetadata\Source\TrackCandidate;
 use AmpedRadio\TrackMetadata\Source\TrackQuery;
 use AmpedRadio\TrackMetadata\Tests\ArrayCache;
+use Override;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -20,6 +22,7 @@ final class CachedSourceTest extends TestCase
 {
     private ArrayCache $cache;
 
+    #[Override]
     protected function setUp(): void
     {
         $this->cache = new ArrayCache();
@@ -33,7 +36,7 @@ final class CachedSourceTest extends TestCase
         $source->method('name')->willReturn('test');
         $source->expects(self::once())->method('search')->willReturn([$candidate]);
         $source->expects(self::once())->method('complete')->willReturn($candidate);
-        $cached = new CachedSource($source, $this->cache, 3600);
+        $cached = new CachedSource($source, new SourceCache($this->cache, ttl: 3600));
         $query = new TrackQuery('Artist', 'Song');
 
         self::assertEquals([$candidate], $cached->search($query));
@@ -72,7 +75,7 @@ final class CachedSourceTest extends TestCase
         $source = $this->createMock(SourceInterface::class);
         $source->method('name')->willReturn('test');
         $source->expects(self::once())->method('search')->willReturn([]);
-        $cached = new CachedSource($source, $this->cache, 604_800);
+        $cached = new CachedSource($source, new SourceCache($this->cache, ttl: 604_800));
 
         $answers = [$cached->search(new TrackQuery('Artist', 'Song')), $cached->search(new TrackQuery('Artist', 'Song'))];
 
@@ -88,7 +91,7 @@ final class CachedSourceTest extends TestCase
         $source->method('search')->willThrowException(new SourceUnavailableException('Busy'));
 
         try {
-            new CachedSource($source, $this->cache, 3600)->search(new TrackQuery('Artist', 'Song'));
+            new CachedSource($source, new SourceCache($this->cache, ttl: 3600))->search(new TrackQuery('Artist', 'Song'));
             self::fail('Expected the failure to be passed on.');
         } catch (SourceUnavailableException) {
             self::assertSame([], $this->cache->values);
@@ -104,7 +107,7 @@ final class CachedSourceTest extends TestCase
         $source->method('name')->willReturn($name);
         $source->method('search')->willReturn($answer);
 
-        return new CachedSource($source, $this->cache, 3600);
+        return new CachedSource($source, new SourceCache($this->cache, ttl: 3600));
     }
 
     /**

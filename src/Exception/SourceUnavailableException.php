@@ -6,4 +6,4 @@ namespace AmpedRadio\TrackMetadata\Exception;
 
 use RuntimeException;
 
-final class SourceUnavailableException extends RuntimeException {}
+final class SourceUnavailableException extends RuntimeException implements TrackMetadataExceptionInterface {}

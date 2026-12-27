@@ -6,4 +6,4 @@ namespace AmpedRadio\TrackMetadata\Exception;
 
 use RuntimeException;
 
-final class UnsupportedFormatException extends RuntimeException {}
+final class UnsupportedFormatException extends RuntimeException implements TrackMetadataExceptionInterface {}

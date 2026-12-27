@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Audio;
 
+use AmpedRadio\TrackMetadata\Name\IsrcParser;
+
 /**
  * Picks the best value for each field when a file has several kinds of tags.
  */
@@ -19,6 +21,7 @@ final readonly class TagResolver
 
     public function __construct(
         private AudioFile $file,
+        private IsrcParser $isrcs = new IsrcParser(),
     ) {}
 
     public function artist(): ?string
@@ -49,9 +52,9 @@ final readonly class TagResolver
     public function isrc(): ?string
     {
         foreach ($this->values(['isrc']) as $value) {
-            $code = preg_replace('/^ISRC|[\s-]/', '', strtoupper($value)) ?? '';
+            $code = $this->isrcs->parse($value);
 
-            if (preg_match('/^[A-Z]{2}[A-Z0-9]{3}\d{7}$/', $code) === 1) {
+            if ($code !== null) {
                 return $code;
             }
         }
@@ -70,10 +73,7 @@ final readonly class TagResolver
         return null;
     }
 
-    /**
-     * @return array{int|null, int|null} The track number and the number of tracks.
-     */
-    public function trackPosition(): array
+    public function trackPosition(): TrackPosition
     {
         $number = null;
         $total = null;
@@ -92,7 +92,8 @@ final readonly class TagResolver
             $total = $value !== null && ctype_digit($value) ? (int) $value : null;
         }
 
-        return [$number ?: null, $total ?: null];
+        // Some software writes 0 when it does not know.
+        return new TrackPosition(number: $number === 0 ? null : $number, total: $total === 0 ? null : $total);
     }
 
     /**
@@ -100,7 +101,7 @@ final readonly class TagResolver
      */
     private function first(array $names): ?string
     {
-        return $this->values($names)[0] ?? null;
+        return array_first($this->values($names));
     }
 
     /**

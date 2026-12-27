@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Tests\Unit\Name;
 
+use AmpedRadio\TrackMetadata\Name\ArtistTitle;
 use AmpedRadio\TrackMetadata\Name\TrackNameParser;
 use AmpedRadio\TrackMetadata\Name\TrackVersion;
 use PHPUnit\Framework\Attributes\Test;
@@ -48,6 +49,7 @@ final class TrackNameParserTest extends TestCase
     #[TestWith(["Nothin' But A Good Time (88)", "Nothin' But A Good Time", []])]
     #[TestWith(['Makings of Tomorrow (from the Netflix Film "14TH")', 'Makings of Tomorrow', []])]
     #[TestWith(['Let It Go [From "Frozen"]', 'Let It Go', []])]
+    #[TestWith(['Song (88) (Live)', 'Song', ['live: Live']])]
     #[TestWith(['The Time Machine (1960)', 'The Time Machine (1960)', []])]
     #[TestWith(['Letter (From a Friend)', 'Letter (From a Friend)', []])]
     #[TestWith(['(88)', '(88)', []])]
@@ -86,7 +88,7 @@ final class TrackNameParserTest extends TestCase
     #[TestWith(['Jay-Z', null, 'Jay-Z'])]
     public function it_splits_combined_text(string $text, ?string $artist, string $title): void
     {
-        self::assertSame(['artist' => $artist, 'title' => $title], new TrackNameParser()->split($text));
+        self::assertEquals(new ArtistTitle(artist: $artist, title: $title), new TrackNameParser()->split($text));
     }
 
     #[Test]

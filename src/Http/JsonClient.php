@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Http;
 
+use AmpedRadio\TrackMetadata\Exception\SourceUnavailableException;
 use GuzzleHttp\Psr7\Request;
 use JsonException;
-use AmpedRadio\TrackMetadata\Exception\SourceUnavailableException;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ResponseInterface;
@@ -40,7 +40,11 @@ final class JsonClient
      */
     public function get(#[SensitiveParameter] string $url, array $query, float $interval, #[SensitiveParameter] ?string $secret = null): ?array
     {
-        $response = $this->send($url . '?' . http_build_query($query, encoding_type: PHP_QUERY_RFC3986), $interval, secret: $secret);
+        $response = $this->send(
+            url: $url . '?' . http_build_query($query, encoding_type: PHP_QUERY_RFC3986),
+            interval: $interval,
+            secret: $secret,
+        );
 
         return $response === null ? null : $this->decode($response, (string) parse_url($url, PHP_URL_HOST));
     }
@@ -52,7 +56,7 @@ final class JsonClient
      */
     public function exists(string $url, float $interval = 0.0): bool
     {
-        return $this->send($url, $interval, [200, 301, 302, 303, 307, 308]) !== null;
+        return $this->send($url, $interval, accepted: [200, 301, 302, 303, 307, 308]) !== null;
     }
 
     /**
@@ -144,7 +148,7 @@ final class JsonClient
     private function decode(ResponseInterface $response, string $host): array
     {
         try {
-            $data = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+            $data = json_decode((string) $response->getBody(), associative: true, flags: JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
             throw new SourceUnavailableException("{$host} returned invalid JSON", previous: $exception);
         }

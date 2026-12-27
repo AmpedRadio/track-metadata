@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Source;
 
-use Psr\SimpleCache\CacheInterface;
+use Override;
 
 /**
  * Remembers which artwork a source has. Failures are never remembered.
@@ -13,19 +13,20 @@ final readonly class CachedArtworkSource implements ArtworkSourceInterface
 {
     public function __construct(
         private ArtworkSourceInterface $source,
-        private CacheInterface $cache,
-        private int $ttl,
+        private SourceCache $cache,
         private CandidateNormalizer $normalizer = new CandidateNormalizer(),
     ) {}
 
+    #[Override]
     public function name(): string
     {
         return $this->source->name();
     }
 
+    #[Override]
     public function artwork(string $releaseGroupId): array
     {
-        $key = CachedSource::PREFIX . hash('xxh128', serialize([$this->source->name(), 'artwork', $releaseGroupId]));
+        $key = $this->cache->key($this->name(), 'artwork', $releaseGroupId);
         $cached = $this->cache->get($key);
 
         if (is_array($cached)) {
@@ -33,8 +34,7 @@ final readonly class CachedArtworkSource implements ArtworkSourceInterface
         }
 
         $artwork = $this->source->artwork($releaseGroupId);
-        $ttl = $artwork === [] ? min($this->ttl, CachedSource::LONGEST_EMPTY_TTL) : $this->ttl;
-        $this->cache->set($key, $this->normalizer->artworkToArray($artwork), $ttl);
+        $this->cache->set($key, $this->normalizer->artworkToArray($artwork), isEmpty: $artwork === []);
 
         return $artwork;
     }

@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Tests\Unit;
 
-use InvalidArgumentException;
 use AmpedRadio\TrackMetadata\Config\FeaturedArtistPlacement;
 use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
 use AmpedRadio\TrackMetadata\Content\ContentType;
 use AmpedRadio\TrackMetadata\Download\FileDownloaderInterface;
 use AmpedRadio\TrackMetadata\Exception\UnreadableFileException;
 use AmpedRadio\TrackMetadata\Exception\UrlNotAllowedException;
-use AmpedRadio\TrackMetadata\TrackProfiler;
 use AmpedRadio\TrackMetadata\Name\VersionType;
 use AmpedRadio\TrackMetadata\Tests\WavFile;
+use AmpedRadio\TrackMetadata\TrackProfiler;
+use InvalidArgumentException;
+use Override;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -22,11 +23,13 @@ final class TrackProfilerTest extends TestCase
 {
     private WavFile $wav;
 
+    #[Override]
     protected function setUp(): void
     {
         $this->wav = new WavFile();
     }
 
+    #[Override]
     protected function tearDown(): void
     {
         $this->wav->cleanUp();
@@ -131,6 +134,7 @@ final class TrackProfilerTest extends TestCase
         $downloader = new class implements FileDownloaderInterface {
             public string $path = '';
 
+            #[Override]
             public function download(string $url, string $path): void
             {
                 $this->path = $path;
@@ -170,7 +174,14 @@ final class TrackProfilerTest extends TestCase
     }
 
     #[Test]
-    public function it_recognises_station_ids_in_text(): void
+    public function it_only_keeps_valid_isrcs(): void
+    {
+        self::assertSame('USRC17607839', new TrackProfiler()->fromText('A', 'B', isrc: 'us-rc1-76-07839')->isrc);
+        self::assertNull(new TrackProfiler()->fromText('A', 'B', isrc: 'x OR artist:y')->isrc);
+    }
+
+    #[Test]
+    public function it_recognizes_station_ids_in_text(): void
     {
         $profiler = new TrackProfiler();
 
@@ -268,4 +279,31 @@ final class TrackProfilerTest extends TestCase
 
         new TrackProfiler()->fromText($artist, $title);
     }
+    #[Test]
+    public function it_reads_text_in_the_older_windows_encoding(): void
+    {
+        $track = new TrackProfiler()->fromString("Beyonc\xe9 - D\xe9j\xe0 Vu");
+
+        self::assertSame(['Beyoncé', 'Déjà Vu', 'Beyoncé'], [$track->artist, $track->title, $track->originalArtist]);
+        self::assertSame('Beyoncé', new TrackProfiler()->fromText("Beyonc\xe9", 'Halo')->originalArtist);
+        self::assertSame('Beyoncé - Déj?', new TrackProfiler()->fromString("Beyoncé - Déj\xc3")->artist . ' - ' . new TrackProfiler()->fromString("Beyoncé - Déj\xc3")->title);
+    }
+
+    #[Test]
+    #[TestWith(["Caf\xe9 FM Station ID", 'x'])]
+    #[TestWith(['KXYZ', 'Station  ID'])]
+    public function it_recognizes_station_ids_in_untidy_text(string $artist, string $title): void
+    {
+        self::assertSame(ContentType::NotSong, new TrackProfiler()->fromText($artist, $title)->classification->type);
+    }
+
+    #[Test]
+    public function it_does_not_take_a_version_label_for_the_title(): void
+    {
+        $path = $this->wav->create(['LIST' => WavFile::info(['INAM' => 'Smooth - Live'])]);
+        $track = new TrackProfiler()->fromFile($path, 'Santana - Smooth - Live.wav');
+
+        self::assertSame(['Santana', 'Smooth', 'Smooth (Live)'], [$track->artist, $track->title, $track->displayTitle]);
+    }
+
 }

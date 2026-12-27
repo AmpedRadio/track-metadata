@@ -40,7 +40,7 @@ final readonly class ContentClassifier
     public function classifyText(?string ...$texts): ContentClassification
     {
         foreach ($this->config->notSongPhrases as $phrase) {
-            foreach (array_filter($texts) as $text) {
+            foreach (array_filter($texts, is_string(...)) as $text) {
                 if (preg_match('/(?<![\p{L}\p{N}])' . preg_quote($phrase, '/') . '(?![\p{L}\p{N}])/iu', $text) === 1) {
                     return new ContentClassification(ContentType::NotSong, "text: {$phrase}");
                 }

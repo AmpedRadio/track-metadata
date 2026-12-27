@@ -6,6 +6,7 @@ namespace AmpedRadio\TrackMetadata\Source;
 
 use AmpedRadio\TrackMetadata\Http\JsonClient;
 use AmpedRadio\TrackMetadata\Link\ArtworkLink;
+use Override;
 
 final readonly class CoverArtArchiveSource implements ArtworkSourceInterface
 {
@@ -17,11 +18,13 @@ final readonly class CoverArtArchiveSource implements ArtworkSourceInterface
         private JsonClient $client,
     ) {}
 
+    #[Override]
     public function name(): string
     {
         return SourceType::CoverArtArchive->value;
     }
 
+    #[Override]
     public function artwork(string $releaseGroupId): array
     {
         $front = self::URL . rawurlencode($releaseGroupId) . '/front-';
@@ -30,6 +33,6 @@ final readonly class CoverArtArchiveSource implements ArtworkSourceInterface
             return [];
         }
 
-        return array_map(fn(int $size): ArtworkLink => new ArtworkLink($front . $size, $size, $this->name()), self::SIZES);
+        return array_map(fn(int $size): ArtworkLink => new ArtworkLink(url: $front . $size, size: $size, source: $this->name()), self::SIZES);
     }
 }

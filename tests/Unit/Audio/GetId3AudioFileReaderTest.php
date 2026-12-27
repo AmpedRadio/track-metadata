@@ -93,7 +93,7 @@ final class GetId3AudioFileReaderTest extends TestCase
     public function it_rejects_missing_files(): void
     {
         $this->expectException(UnreadableFileException::class);
-        $this->expectExceptionMessage('does not exist');
+        $this->expectExceptionMessageIsOrContains('does not exist');
 
         new GetId3AudioFileReader()->read(self::FIXTURES . 'missing.mp3');
     }
@@ -106,7 +106,7 @@ final class GetId3AudioFileReaderTest extends TestCase
     public function it_only_reads_local_paths(string $path): void
     {
         $this->expectException(UnreadableFileException::class);
-        $this->expectExceptionMessage('Only local files');
+        $this->expectExceptionMessageIsOrContains('Only local files');
 
         new GetId3AudioFileReader()->read($path);
     }

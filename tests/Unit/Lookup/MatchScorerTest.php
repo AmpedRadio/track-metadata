@@ -37,6 +37,16 @@ final class MatchScorerTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['おもいで', 'おもかげ'])]
+    #[TestWith(['さよなら', 'さくら'])]
+    #[TestWith(['Звезда', 'Весна'])]
+    public function it_tells_titles_in_other_scripts_apart(string $title, string $other): void
+    {
+        self::assertSame(1.0, $this->score(new TrackQuery('A', $title), 'A', $title));
+        self::assertLessThan(0.65, $this->score(new TrackQuery('A', $title), 'A', $other));
+    }
+
+    #[Test]
     public function it_prefers_the_version_that_was_asked_for(): void
     {
         $query = new TrackQuery('Queen', 'Radio Ga Ga', versions: [VersionType::Live]);
@@ -93,6 +103,31 @@ final class MatchScorerTest extends TestCase
 
         self::assertSame(1.0, $scorer->score($query, new TrackCandidate('x', '1', 'Artist', 'Song', duration: 300.0, isrcs: ['USABC9912345'])));
         self::assertLessThan(0.8, $scorer->score($query, new TrackCandidate('x', '1', 'Nobody', 'Different', isrcs: ['USABC9912345'])));
+    }
+
+    #[Test]
+    #[TestWith(['Another Brick in the Wall, Pt. 2', 'Another Brick in the Wall, Pt. 1'])]
+    #[TestWith(['I Want You', 'I Want You Back'])]
+    #[TestWith(['I Want You Back', 'I Want You'])]
+    #[TestWith(['あした', 'あなた'])]
+    public function it_does_not_confuse_songs_with_similar_titles(string $title, string $other): void
+    {
+        self::assertLessThan(0.8, $this->score(new TrackQuery('A', $title), 'A', $other));
+    }
+
+    #[Test]
+    #[TestWith(['Another Brick in the Wall', 'Another Brick in the Wall, Pt. 2'])]
+    #[TestWith(['10,000 Reasons', '10000 Reasons'])]
+    #[TestWith(["I Still Haven't Found What I'm Looking For", "I Haven't Found What I'm Looking For"])]
+    public function it_allows_small_differences_in_long_titles(string $title, string $other): void
+    {
+        self::assertGreaterThanOrEqual(0.8, $this->score(new TrackQuery('A', $title), 'A', $other));
+    }
+
+    #[Test]
+    public function it_reads_credits_with_a_comma_before_the_last_name(): void
+    {
+        self::assertSame(1.0, $this->score(new TrackQuery('David Bowie', 'Song'), 'Queen, and David Bowie', 'Song'));
     }
 
     private function score(TrackQuery $query, string $artist, string $title, ?string $note = null): float

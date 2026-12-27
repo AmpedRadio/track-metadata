@@ -6,4 +6,4 @@ namespace AmpedRadio\TrackMetadata\Exception;
 
 use RuntimeException;
 
-final class UrlNotAllowedException extends RuntimeException {}
+final class UrlNotAllowedException extends RuntimeException implements TrackMetadataExceptionInterface {}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Tests\Unit\Name;
 
+use AmpedRadio\TrackMetadata\Name\ArtistTitle;
 use AmpedRadio\TrackMetadata\Name\FilenameParser;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -25,6 +26,6 @@ final class FilenameParserTest extends TestCase
     #[TestWith(['.mp3', null, null])]
     public function it_guesses_the_artist_and_title(string $filename, ?string $artist, ?string $title): void
     {
-        self::assertSame(['artist' => $artist, 'title' => $title], new FilenameParser()->parse($filename));
+        self::assertEquals(new ArtistTitle(artist: $artist, title: $title), new FilenameParser()->parse($filename));
     }
 }

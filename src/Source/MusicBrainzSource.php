@@ -10,6 +10,7 @@ use AmpedRadio\TrackMetadata\Link\Service;
 use AmpedRadio\TrackMetadata\Link\ServiceLink;
 use AmpedRadio\TrackMetadata\Lookup\MatchScorer;
 use AmpedRadio\TrackMetadata\Name\VersionType;
+use Override;
 
 final readonly class MusicBrainzSource implements SourceInterface, LabelSourceInterface
 {
@@ -18,12 +19,12 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
     /** MusicBrainz allows one call a second. */
     private const float INTERVAL = 1.1;
 
-    /** Words in a recording's note that mark a version, unless that version was asked for. */
+    /** Words in a recording's note that mark a version, with the versions they can belong to. */
     private const array VERSION_WORDS = [
-        'live' => VersionType::Live,
-        'karaoke' => VersionType::Karaoke,
-        'mix' => VersionType::Remix,
-        'demo' => VersionType::Demo,
+        'live' => [VersionType::Live],
+        'karaoke' => [VersionType::Karaoke],
+        'mix' => [VersionType::Remix, VersionType::Extended, VersionType::RadioEdit],
+        'demo' => [VersionType::Demo],
     ];
 
     public function __construct(
@@ -31,15 +32,17 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
         private MatchScorer $scorer = new MatchScorer(),
     ) {}
 
+    #[Override]
     public function name(): string
     {
         return SourceType::MusicBrainz->value;
     }
 
+    #[Override]
     public function search(TrackQuery $query): array
     {
         if ($query->isrc !== null) {
-            $candidates = $this->find("isrc:{$query->isrc}", $query);
+            $candidates = $this->find("isrc:{$this->quote($query->isrc)}", $query);
 
             if ($candidates !== []) {
                 return $candidates;
@@ -49,34 +52,28 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
         return $this->find($this->searchText($query), $query);
     }
 
-    /**
-     * @return list<TrackCandidate>
-     */
-    private function find(string $searchText, TrackQuery $query): array
-    {
-        return $this->candidates(new JsonData($this->client->get(self::URL . 'recording', [
-            'query' => $searchText,
-            'limit' => 100,
-            'fmt' => 'json',
-        ], self::INTERVAL)), $query);
-    }
-
+    #[Override]
     public function complete(TrackCandidate $candidate): TrackCandidate
     {
-        $data = new JsonData($this->client->get(self::URL . "recording/{$candidate->id}", [
+        $data = new JsonData($this->client->get(self::URL . "recording/{$candidate->id}", query: [
             'inc' => 'url-rels+isrcs',
             'fmt' => 'json',
-        ], self::INTERVAL));
+        ], interval: self::INTERVAL));
+        $isrcs = $data->get('isrcs')->texts();
 
         return $candidate->withDetails(
-            isrcs: $this->texts($data->get('isrcs')) ?: $candidate->isrcs,
+            isrcs: $isrcs === [] ? $candidate->isrcs : $isrcs,
             links: $this->links($data->get('relations')),
         );
     }
 
+    #[Override]
     public function label(string $releaseId): ?string
     {
-        $data = new JsonData($this->client->get(self::URL . "release/{$releaseId}", ['inc' => 'labels', 'fmt' => 'json'], self::INTERVAL));
+        $data = new JsonData($this->client->get(self::URL . "release/{$releaseId}", query: [
+            'inc' => 'labels',
+            'fmt' => 'json',
+        ], interval: self::INTERVAL));
 
         foreach ($data->get('label-info')->items() as $item) {
             $name = $item->get('label', 'name')->text();
@@ -91,13 +88,27 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
     }
 
     /**
+     * @return list<TrackCandidate>
+     */
+    private function find(string $searchText, TrackQuery $query): array
+    {
+        $data = new JsonData($this->client->get(self::URL . 'recording', query: [
+            'query' => $searchText,
+            'limit' => 100,
+            'fmt' => 'json',
+        ], interval: self::INTERVAL));
+
+        return $data->get('recordings')->map(fn(JsonData $recording): ?TrackCandidate => $this->candidate($recording, $query));
+    }
+
+    /**
      * Popular songs can have hundreds of live recordings, which would crowd out the original.
      */
     private function searchText(TrackQuery $query): string
     {
         $unwanted = array_keys(array_filter(
             self::VERSION_WORDS,
-            static fn(VersionType $type): bool => ! in_array($type, $query->versions, true),
+            static fn(array $types): bool => ! array_any($types, static fn(VersionType $type): bool => in_array($type, $query->versions, true)),
         ));
         $text = "recording:{$this->quote($query->title)} AND artist:{$this->quote($query->artist)} AND video:false";
 
@@ -109,17 +120,6 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
         return '"' . addcslashes($text, '"\\') . '"';
     }
 
-    /**
-     * @return list<TrackCandidate>
-     */
-    private function candidates(JsonData $data, TrackQuery $query): array
-    {
-        return array_values(array_filter(array_map(
-            fn(JsonData $recording): ?TrackCandidate => $this->candidate($recording, $query),
-            $data->get('recordings')->items(),
-        )));
-    }
-
     private function candidate(JsonData $recording, TrackQuery $query): ?TrackCandidate
     {
         $id = $recording->get('id')->text();
@@ -128,16 +128,20 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
         $credits = $recording->get('artist-credit')->items();
 
         foreach ($credits as $credit) {
-            $artist .= $credit->get('name')->text() . $this->joinPhrase($credit);
+            $artist .= $credit->get('name')->text() . $credit->get('joinphrase')->untrimmedText();
         }
 
         if ($id === null || $title === null || $artist === '') {
             return null;
         }
 
+        $credited = array_find(
+            $credits,
+            fn(JsonData $credit): bool => $this->scorer->areSimilar($query->artist, $credit->get('name')->text() ?? ''),
+        ) ?? array_first($credits);
         $milliseconds = $recording->get('length')->number();
         $releases = $recording->get('releases')->items();
-        $year = $this->year($recording->get('first-release-date'));
+        $year = $recording->get('first-release-date')->year();
         $album = $this->album($releases);
 
         $pictured = $query->album === null ? $album : array_find($releases, fn(JsonData $release): bool => $this->scorer->isSameAlbum(
@@ -155,26 +159,12 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
             isOriginalAlbum: $album !== null && $this->isOriginal($album, $year),
             releaseGroupId: $pictured?->get('release-group', 'id')->text(),
             releaseId: $pictured === null ? null : $this->edition($pictured, $releases, $query->country)->get('id')->text(),
-            artistId: $credits[0]->get('artist', 'id')->text(),
+            artistId: $credited?->get('artist', 'id')->text(),
             duration: $milliseconds === null ? null : $milliseconds / 1000,
             year: $year,
-            isrcs: $this->texts($recording->get('isrcs')),
+            isrcs: $recording->get('isrcs')->texts(),
             releaseCount: count($releases),
         );
-    }
-
-    /**
-     * Text between two artist names, such as " feat. ", where the spaces matter.
-     */
-    private function joinPhrase(JsonData $credit): string
-    {
-        $phrase = $credit->get('joinphrase')->text();
-
-        return match (true) {
-            $phrase === null => '',
-            $phrase === ',' => ', ',
-            default => " {$phrase} ",
-        };
     }
 
     /**
@@ -221,7 +211,7 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
         );
         usort($editions, static fn(JsonData $a, JsonData $b): int => ($a->get('date')->text() ?? '9999') <=> ($b->get('date')->text() ?? '9999'));
 
-        return $editions[0] ?? $album;
+        return array_first($editions) ?? $album;
     }
 
     /**
@@ -229,18 +219,13 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
      */
     private function isOriginal(JsonData $release, ?int $firstYear): bool
     {
-        $year = $this->year($release->get('date'));
+        $year = $release->get('date')->year();
 
         return $year !== null
             && $firstYear !== null
             && $year - $firstYear <= 1
             && $release->get('release-group', 'primary-type')->text() === 'Album'
             && $release->get('release-group', 'secondary-types')->items() === [];
-    }
-
-    private function year(JsonData $date): ?int
-    {
-        return (int) substr($date->text() ?? '', 0, 4) ?: null;
     }
 
     /**
@@ -255,18 +240,10 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
             $service = $url === null ? null : Service::fromUrl($url);
 
             if ($url !== null && $service !== null && ! $relation->get('ended')->isTrue()) {
-                $links[$service->value] ??= new ServiceLink($service, $url, $this->name());
+                $links[$service->value] ??= new ServiceLink(service: $service, url: $url, source: $this->name());
             }
         }
 
         return array_values($links);
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function texts(JsonData $list): array
-    {
-        return array_values(array_filter(array_map(static fn(JsonData $item): ?string => $item->text(), $list->items())));
     }
 }
