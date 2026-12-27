@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests\Unit\Source;
+namespace AmpedRadio\TrackMetadata\Tests\Unit\Source;
 
-use Mavrck\MusicianProfiler\Http\JsonClient;
-use Mavrck\MusicianProfiler\Link\Service;
-use Mavrck\MusicianProfiler\Source\ItunesSource;
-use Mavrck\MusicianProfiler\Source\TrackQuery;
-use Mavrck\MusicianProfiler\Tests\FakeHttpClient;
-use Mavrck\MusicianProfiler\Tests\FakeTimer;
+use AmpedRadio\TrackMetadata\Http\JsonClient;
+use AmpedRadio\TrackMetadata\Link\Service;
+use AmpedRadio\TrackMetadata\Source\ItunesSource;
+use AmpedRadio\TrackMetadata\Source\TrackQuery;
+use AmpedRadio\TrackMetadata\Tests\FakeHttpClient;
+use AmpedRadio\TrackMetadata\Tests\FakeTimer;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 

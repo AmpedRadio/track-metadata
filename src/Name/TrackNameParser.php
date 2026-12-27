@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Name;
+namespace AmpedRadio\TrackMetadata\Name;
 
 /**
  * Splits artist and title text into the name itself and the extras around it.

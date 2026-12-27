@@ -63,11 +63,11 @@ The order of `sources` matters. The first match decides the artist and title, an
 The defaults are enough. The later examples use the same three imports, and `$cache` is any PSR-16 cache.
 
 ```php
-use Mavrck\MusicianProfiler\Config\ProfilerConfig;
-use Mavrck\MusicianProfiler\MusicianProfiler;
-use Mavrck\MusicianProfiler\Source\SourceType;
+use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
+use AmpedRadio\TrackMetadata\TrackProfiler;
+use AmpedRadio\TrackMetadata\Source\SourceType;
 
-$profiler = new MusicianProfiler(new ProfilerConfig(
+$profiler = new TrackProfiler(new ProfilerConfig(
     userAgent: 'MyApp/1.0 (me@example.com)',
 ));
 ```
@@ -77,7 +77,7 @@ $profiler = new MusicianProfiler(new ProfilerConfig(
 Use the defaults with a cache, and sign up for the MetaBrainz tier that fits you.
 
 ```php
-$profiler = new MusicianProfiler(new ProfilerConfig(
+$profiler = new TrackProfiler(new ProfilerConfig(
     userAgent: 'MyStation/1.0 (web@example.com)',
 ), cache: $cache);
 ```
@@ -87,7 +87,7 @@ $profiler = new MusicianProfiler(new ProfilerConfig(
 Get a MetaBrainz plan, and a paid TheAudioDB key if you want artist pictures.
 
 ```php
-$profiler = new MusicianProfiler(new ProfilerConfig(
+$profiler = new TrackProfiler(new ProfilerConfig(
     theAudioDbKey: 'your-key',
     userAgent: 'MyStation/1.0 (web@example.com)',
 ), cache: $cache);
@@ -98,7 +98,7 @@ $profiler = new MusicianProfiler(new ProfilerConfig(
 Put MusicBrainz first, because it knew every song in our test.
 
 ```php
-$profiler = new MusicianProfiler(new ProfilerConfig(
+$profiler = new TrackProfiler(new ProfilerConfig(
     sources: [SourceType::MusicBrainz, SourceType::CoverArtArchive, SourceType::Itunes],
     userAgent: 'MyStation/1.0 (web@example.com)',
 ), cache: $cache);
@@ -109,7 +109,7 @@ $profiler = new MusicianProfiler(new ProfilerConfig(
 Leave iTunes out. Apple Music links are still returned when MusicBrainz has them.
 
 ```php
-$profiler = new MusicianProfiler(new ProfilerConfig(
+$profiler = new TrackProfiler(new ProfilerConfig(
     sources: [SourceType::MusicBrainz, SourceType::CoverArtArchive],
     userAgent: 'MyStation/1.0 (web@example.com)',
 ), cache: $cache);
@@ -120,7 +120,7 @@ $profiler = new MusicianProfiler(new ProfilerConfig(
 Use iTunes alone. Apple's artwork rules still apply. You get Apple Music links, artwork and genre, but no ISRCs, other service links or artist pictures.
 
 ```php
-$profiler = new MusicianProfiler(new ProfilerConfig(
+$profiler = new TrackProfiler(new ProfilerConfig(
     sources: [SourceType::Itunes],
 ), cache: $cache);
 ```

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests\Unit\Download;
+namespace AmpedRadio\TrackMetadata\Tests\Unit\Download;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
@@ -11,10 +11,10 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use GuzzleHttp\Psr7\Utils;
-use Mavrck\MusicianProfiler\Download\HttpFileDownloader;
-use Mavrck\MusicianProfiler\Download\UrlPolicy;
-use Mavrck\MusicianProfiler\Exception\DownloadFailedException;
-use Mavrck\MusicianProfiler\Exception\UrlNotAllowedException;
+use AmpedRadio\TrackMetadata\Download\HttpFileDownloader;
+use AmpedRadio\TrackMetadata\Download\UrlPolicy;
+use AmpedRadio\TrackMetadata\Exception\DownloadFailedException;
+use AmpedRadio\TrackMetadata\Exception\UrlNotAllowedException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use Throwable;

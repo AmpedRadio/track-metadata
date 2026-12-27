@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Source;
+namespace AmpedRadio\TrackMetadata\Source;
 
 /**
  * The sources that come with this package.

@@ -2,23 +2,23 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests\Unit;
+namespace AmpedRadio\TrackMetadata\Tests\Unit;
 
 use InvalidArgumentException;
-use Mavrck\MusicianProfiler\Config\FeaturedArtistPlacement;
-use Mavrck\MusicianProfiler\Config\ProfilerConfig;
-use Mavrck\MusicianProfiler\Content\ContentType;
-use Mavrck\MusicianProfiler\Download\FileDownloaderInterface;
-use Mavrck\MusicianProfiler\Exception\UnreadableFileException;
-use Mavrck\MusicianProfiler\Exception\UrlNotAllowedException;
-use Mavrck\MusicianProfiler\MusicianProfiler;
-use Mavrck\MusicianProfiler\Name\VersionType;
-use Mavrck\MusicianProfiler\Tests\WavFile;
+use AmpedRadio\TrackMetadata\Config\FeaturedArtistPlacement;
+use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
+use AmpedRadio\TrackMetadata\Content\ContentType;
+use AmpedRadio\TrackMetadata\Download\FileDownloaderInterface;
+use AmpedRadio\TrackMetadata\Exception\UnreadableFileException;
+use AmpedRadio\TrackMetadata\Exception\UrlNotAllowedException;
+use AmpedRadio\TrackMetadata\TrackProfiler;
+use AmpedRadio\TrackMetadata\Name\VersionType;
+use AmpedRadio\TrackMetadata\Tests\WavFile;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
-final class MusicianProfilerTest extends TestCase
+final class TrackProfilerTest extends TestCase
 {
     private WavFile $wav;
 
@@ -42,7 +42,7 @@ final class MusicianProfilerTest extends TestCase
     #[TestWith(['tone.opus', null])]
     public function it_profiles_a_tagged_file(string $name, ?string $isrc): void
     {
-        $track = new MusicianProfiler()->fromFile(__DIR__ . '/../fixtures/' . $name);
+        $track = new TrackProfiler()->fromFile(__DIR__ . '/../fixtures/' . $name);
 
         self::assertSame('Björk Test', $track->displayArtist);
         self::assertSame('Señal', $track->displayTitle);
@@ -57,7 +57,7 @@ final class MusicianProfilerTest extends TestCase
     #[Test]
     public function it_prefers_cart_data_over_the_broadcast_description(): void
     {
-        $track = new MusicianProfiler()->fromFile($this->wav->create([
+        $track = new TrackProfiler()->fromFile($this->wav->create([
             'bext' => WavFile::bext('A long description of the recording'),
             'cart' => WavFile::cart('Feeling Good', 'Simone', 'MUS'),
         ]));
@@ -80,7 +80,7 @@ final class MusicianProfilerTest extends TestCase
             ['cart' => WavFile::cart($title, $artist)],
             ['bext' => WavFile::bext("{$artist} - {$title}")],
         ] as $chunks) {
-            $track = new MusicianProfiler()->fromFile($this->wav->create($chunks));
+            $track = new TrackProfiler()->fromFile($this->wav->create($chunks));
 
             self::assertSame('Björk', $track->artist);
             self::assertSame('Señal', $track->title);
@@ -92,13 +92,13 @@ final class MusicianProfilerTest extends TestCase
     {
         $path = $this->wav->create(['cart' => WavFile::cart('Morning Sting', 'Station', 'Song', 'JINGLE')]);
 
-        self::assertSame(ContentType::NotSong, new MusicianProfiler()->fromFile($path)->classification->type);
+        self::assertSame(ContentType::NotSong, new TrackProfiler()->fromFile($path)->classification->type);
     }
 
     #[Test]
     public function it_splits_a_combined_broadcast_description(): void
     {
-        $track = new MusicianProfiler()->fromFile($this->wav->create(['bext' => WavFile::bext('Nina Simone - Feeling Good')]));
+        $track = new TrackProfiler()->fromFile($this->wav->create(['bext' => WavFile::bext('Nina Simone - Feeling Good')]));
 
         self::assertSame('Nina Simone', $track->artist);
         self::assertSame('Feeling Good', $track->title);
@@ -107,7 +107,7 @@ final class MusicianProfilerTest extends TestCase
     #[Test]
     public function it_falls_back_to_the_original_filename(): void
     {
-        $track = new MusicianProfiler()->fromFile($this->wav->create(), 'Nina Simone - Feeling Good.wav');
+        $track = new TrackProfiler()->fromFile($this->wav->create(), 'Nina Simone - Feeling Good.wav');
 
         self::assertSame('Nina Simone', $track->artist);
         self::assertSame('Feeling Good', $track->title);
@@ -119,7 +119,7 @@ final class MusicianProfilerTest extends TestCase
     public function it_only_takes_the_artist_from_a_filename_about_the_same_track(string $filename, ?string $artist): void
     {
         $path = $this->wav->create(['LIST' => WavFile::info(['INAM' => 'Feeling Good'])]);
-        $track = new MusicianProfiler()->fromFile($path, $filename);
+        $track = new TrackProfiler()->fromFile($path, $filename);
 
         self::assertSame('Feeling Good', $track->title);
         self::assertSame($artist, $track->artist);
@@ -137,7 +137,7 @@ final class MusicianProfilerTest extends TestCase
                 str_contains($url, 'bad') ? file_put_contents($path, 'not audio') : new WavFile()->create(path: $path);
             }
         };
-        $profiler = new MusicianProfiler(downloader: $downloader);
+        $profiler = new TrackProfiler(downloader: $downloader);
         $track = $profiler->fromUrl('https://example.com/Nina%20Simone%20-%20Feeling%20Good.wav?token=1');
 
         self::assertSame('Nina Simone', $track->artist);
@@ -157,22 +157,22 @@ final class MusicianProfilerTest extends TestCase
     {
         $this->expectException(UrlNotAllowedException::class);
 
-        new MusicianProfiler()->fromUrl('http://localhost/song.mp3');
+        new TrackProfiler()->fromUrl('http://localhost/song.mp3');
     }
 
     #[Test]
     public function it_keeps_details_that_are_known_with_the_text(): void
     {
-        $track = new MusicianProfiler()->fromText('A', 'B', duration: 181.0, year: 1967, label: 'Elastic Cat', isrc: 'USABC9912345');
+        $track = new TrackProfiler()->fromText('A', 'B', duration: 181.0, year: 1967, label: 'Elastic Cat', isrc: 'USABC9912345');
 
         self::assertSame([181.0, 1967, 'Elastic Cat', 'USABC9912345'], [$track->duration, $track->year, $track->label, $track->isrc]);
-        self::assertNull(new MusicianProfiler()->fromText('A', 'B', duration: 0.0)->duration);
+        self::assertNull(new TrackProfiler()->fromText('A', 'B', duration: 0.0)->duration);
     }
 
     #[Test]
     public function it_recognises_station_ids_in_text(): void
     {
-        $profiler = new MusicianProfiler();
+        $profiler = new TrackProfiler();
 
         self::assertSame(ContentType::NotSong, $profiler->fromString('Radio Artifact - Scott basic Station ID')->classification->type);
         self::assertSame(ContentType::NotSong, $profiler->fromString('LEGAL ID 2')->classification->type);
@@ -183,7 +183,7 @@ final class MusicianProfilerTest extends TestCase
     #[Test]
     public function it_profiles_text(): void
     {
-        $track = new MusicianProfiler()->fromText('Santana', 'Smooth (feat. Rob Thomas) [Radio Edit]', ' Supernatural ');
+        $track = new TrackProfiler()->fromText('Santana', 'Smooth (feat. Rob Thomas) [Radio Edit]', ' Supernatural ');
 
         self::assertSame('Santana', $track->artist);
         self::assertSame('Smooth', $track->title);
@@ -197,7 +197,7 @@ final class MusicianProfilerTest extends TestCase
     #[Test]
     public function it_lists_a_featured_artist_once(): void
     {
-        $track = new MusicianProfiler()->fromText('Santana ft. Rob Thomas', 'Smooth (feat. rob thomas)');
+        $track = new TrackProfiler()->fromText('Santana ft. Rob Thomas', 'Smooth (feat. rob thomas)');
 
         self::assertSame(['Rob Thomas'], $track->featuredArtists);
     }
@@ -207,14 +207,14 @@ final class MusicianProfilerTest extends TestCase
     {
         $text = ['Santana', 'Smooth (feat. Rob Thomas) (Radio Edit) (Remastered)'];
 
-        $withTitle = new MusicianProfiler(new ProfilerConfig(
+        $withTitle = new TrackProfiler(new ProfilerConfig(
             hiddenVersions: [VersionType::RadioEdit],
             featuredArtistPlacement: FeaturedArtistPlacement::WithTitle,
         ))->fromText(...$text);
         self::assertSame('Santana', $withTitle->displayArtist);
         self::assertSame('Smooth feat. Rob Thomas (Remastered)', $withTitle->displayTitle);
 
-        $hidden = new MusicianProfiler(new ProfilerConfig(
+        $hidden = new TrackProfiler(new ProfilerConfig(
             hiddenVersions: [],
             featuredArtistPlacement: FeaturedArtistPlacement::Hidden,
         ))->fromText(...$text);
@@ -226,7 +226,7 @@ final class MusicianProfilerTest extends TestCase
     public function it_keeps_the_other_defaults_when_one_setting_changes(): void
     {
         $config = new ProfilerConfig(featuredArtistPlacement: FeaturedArtistPlacement::Hidden);
-        $track = new MusicianProfiler($config)->fromText('Santana', 'Smooth (feat. Rob Thomas) (Remastered)');
+        $track = new TrackProfiler($config)->fromText('Santana', 'Smooth (feat. Rob Thomas) (Remastered)');
 
         self::assertSame('Santana', $track->displayArtist);
         self::assertSame('Smooth', $track->displayTitle);
@@ -237,14 +237,14 @@ final class MusicianProfilerTest extends TestCase
     {
         $path = __DIR__ . '/../fixtures/cover.flac';
 
-        self::assertSame([], new MusicianProfiler()->fromFile($path)->file?->artwork);
-        self::assertCount(1, new MusicianProfiler(new ProfilerConfig(includeEmbeddedArtwork: true))->fromFile($path)->file->artwork ?? []);
+        self::assertSame([], new TrackProfiler()->fromFile($path)->file?->artwork);
+        self::assertCount(1, new TrackProfiler(new ProfilerConfig(includeEmbeddedArtwork: true))->fromFile($path)->file->artwork ?? []);
     }
 
     #[Test]
     public function it_profiles_stream_text(): void
     {
-        $track = new MusicianProfiler()->fromString('Beatles, The - Hey Jude (Remastered 2015)');
+        $track = new TrackProfiler()->fromString('Beatles, The - Hey Jude (Remastered 2015)');
 
         self::assertSame('The Beatles', $track->displayArtist);
         self::assertSame('Hey Jude', $track->displayTitle);
@@ -253,7 +253,7 @@ final class MusicianProfilerTest extends TestCase
     #[Test]
     public function it_treats_text_without_a_dash_as_a_title(): void
     {
-        $track = new MusicianProfiler()->fromString('Station Name');
+        $track = new TrackProfiler()->fromString('Station Name');
 
         self::assertNull($track->artist);
         self::assertSame('Station Name', $track->title);
@@ -266,6 +266,6 @@ final class MusicianProfilerTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        new MusicianProfiler()->fromText($artist, $title);
+        new TrackProfiler()->fromText($artist, $title);
     }
 }

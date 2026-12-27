@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Lookup;
+namespace AmpedRadio\TrackMetadata\Lookup;
 
-use Mavrck\MusicianProfiler\Link\ArtistImage;
-use Mavrck\MusicianProfiler\Link\ArtworkLink;
-use Mavrck\MusicianProfiler\Link\ServiceLink;
-use Mavrck\MusicianProfiler\TrackProfile;
+use AmpedRadio\TrackMetadata\Link\ArtistImage;
+use AmpedRadio\TrackMetadata\Link\ArtworkLink;
+use AmpedRadio\TrackMetadata\Link\ServiceLink;
+use AmpedRadio\TrackMetadata\TrackProfile;
 
 final readonly class LookupResult
 {

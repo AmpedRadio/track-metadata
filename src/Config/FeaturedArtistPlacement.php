@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Config;
+namespace AmpedRadio\TrackMetadata\Config;
 
 enum FeaturedArtistPlacement
 {

@@ -1,7 +1,7 @@
-MusicianProfiler
-================
+Track Metadata
+==============
 
-Builds a comprehensive musician profile from a number of online sources.
+Builds clean track details, service links and artwork from audio files or text, for radio, streaming and now playing displays.
 
 > Early development: expect changes before the first release.
 
@@ -12,9 +12,9 @@ Builds a comprehensive musician profile from a number of online sources.
 ## Usage
 
 ```php
-use Mavrck\MusicianProfiler\MusicianProfiler;
+use AmpedRadio\TrackMetadata\TrackProfiler;
 
-$profiler = new MusicianProfiler();
+$profiler = new TrackProfiler();
 
 $track = $profiler->fromFile('/music/song.wav');
 $track = $profiler->fromFile('/tmp/upload-8f3a', originalFilename: 'Santana - Smooth.mp3');
@@ -40,7 +40,7 @@ Supported formats: MP3, FLAC, M4A, WAV, AIFF, Ogg Vorbis and Opus. Files are onl
 ### Files from URLs
 
 ```php
-$profiler = new MusicianProfiler(new ProfilerConfig(
+$profiler = new TrackProfiler(new ProfilerConfig(
     allowedHosts: ['cdn.example.com', '*.my-station.example'],
 ));
 
@@ -92,7 +92,7 @@ A busy source is retried for up to `maxWait` seconds per request, so a lookup ca
 Pass any PSR-16 cache to remember what the sources answered. A repeated song then needs no requests at all.
 
 ```php
-$profiler = new MusicianProfiler(cache: $cache);
+$profiler = new TrackProfiler(cache: $cache);
 ```
 
 Answers are kept for a week, or whatever `cacheTtl` says. A song that was not found is tried again after a day at most, and failures are never kept. Some services limit how long you may store their data, so check their terms.
@@ -102,12 +102,12 @@ Answers are kept for a week, or whatever `cacheTtl` says. A song that was not fo
 Pass a `ProfilerConfig` to change one or more settings. Anything you leave out keeps its default.
 
 ```php
-use Mavrck\MusicianProfiler\Config\ProfilerConfig;
-use Mavrck\MusicianProfiler\Config\FeaturedArtistPlacement;
-use Mavrck\MusicianProfiler\Name\VersionType;
-use Mavrck\MusicianProfiler\Source\SourceType;
+use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
+use AmpedRadio\TrackMetadata\Config\FeaturedArtistPlacement;
+use AmpedRadio\TrackMetadata\Name\VersionType;
+use AmpedRadio\TrackMetadata\Source\SourceType;
 
-$profiler = new MusicianProfiler(new ProfilerConfig(
+$profiler = new TrackProfiler(new ProfilerConfig(
     hiddenVersions: [VersionType::Remaster, VersionType::RadioEdit],
     featuredArtistPlacement: FeaturedArtistPlacement::WithTitle,
     notSongCategories: [...ProfilerConfig::DEFAULT_NOT_SONG_CATEGORIES, 'imaging'],
@@ -123,7 +123,7 @@ $profiler = new MusicianProfiler(new ProfilerConfig(
 ));
 ```
 
-`sources` sets which services are used and in what order. It also accepts your own classes that implement `SourceInterface`, `ArtworkSourceInterface` for artwork only, or `ArtistImageSourceInterface` for artist pictures only. To use your own HTTP client, pass any PSR-18 client as `httpClient` to `MusicianProfiler`.
+`sources` sets which services are used and in what order. It also accepts your own classes that implement `SourceInterface`, `ArtworkSourceInterface` for artwork only, or `ArtistImageSourceInterface` for artist pictures only. To use your own HTTP client, pass any PSR-18 client as `httpClient` to `TrackProfiler`.
 
 ## Development
 

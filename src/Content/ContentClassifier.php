@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Content;
+namespace AmpedRadio\TrackMetadata\Content;
 
-use Mavrck\MusicianProfiler\Audio\AudioFile;
-use Mavrck\MusicianProfiler\Config\ProfilerConfig;
+use AmpedRadio\TrackMetadata\Audio\AudioFile;
+use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
 
 /**
  * Tells songs from ads, jingles and the like, using only what is in the file.

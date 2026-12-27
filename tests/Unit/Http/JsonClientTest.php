@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests\Unit\Http;
+namespace AmpedRadio\TrackMetadata\Tests\Unit\Http;
 
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
-use Mavrck\MusicianProfiler\Exception\SourceUnavailableException;
-use Mavrck\MusicianProfiler\Http\JsonClient;
-use Mavrck\MusicianProfiler\Tests\FakeHttpClient;
-use Mavrck\MusicianProfiler\Tests\FakeTimer;
+use AmpedRadio\TrackMetadata\Exception\SourceUnavailableException;
+use AmpedRadio\TrackMetadata\Http\JsonClient;
+use AmpedRadio\TrackMetadata\Tests\FakeHttpClient;
+use AmpedRadio\TrackMetadata\Tests\FakeTimer;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;

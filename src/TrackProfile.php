@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler;
+namespace AmpedRadio\TrackMetadata;
 
-use Mavrck\MusicianProfiler\Audio\AudioFile;
-use Mavrck\MusicianProfiler\Content\ContentClassification;
-use Mavrck\MusicianProfiler\Content\ContentType;
-use Mavrck\MusicianProfiler\Name\TrackVersion;
+use AmpedRadio\TrackMetadata\Audio\AudioFile;
+use AmpedRadio\TrackMetadata\Content\ContentClassification;
+use AmpedRadio\TrackMetadata\Content\ContentType;
+use AmpedRadio\TrackMetadata\Name\TrackVersion;
 
 /**
  * A track split into its parts, with a suggested way to display it.

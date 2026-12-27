@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests\Unit\Source;
+namespace AmpedRadio\TrackMetadata\Tests\Unit\Source;
 
-use Mavrck\MusicianProfiler\Exception\SourceUnavailableException;
-use Mavrck\MusicianProfiler\Link\ArtworkLink;
-use Mavrck\MusicianProfiler\Link\Service;
-use Mavrck\MusicianProfiler\Link\ServiceLink;
-use Mavrck\MusicianProfiler\Source\CachedSource;
-use Mavrck\MusicianProfiler\Source\SourceInterface;
-use Mavrck\MusicianProfiler\Source\TrackCandidate;
-use Mavrck\MusicianProfiler\Source\TrackQuery;
-use Mavrck\MusicianProfiler\Tests\ArrayCache;
+use AmpedRadio\TrackMetadata\Exception\SourceUnavailableException;
+use AmpedRadio\TrackMetadata\Link\ArtworkLink;
+use AmpedRadio\TrackMetadata\Link\Service;
+use AmpedRadio\TrackMetadata\Link\ServiceLink;
+use AmpedRadio\TrackMetadata\Source\CachedSource;
+use AmpedRadio\TrackMetadata\Source\SourceInterface;
+use AmpedRadio\TrackMetadata\Source\TrackCandidate;
+use AmpedRadio\TrackMetadata\Source\TrackQuery;
+use AmpedRadio\TrackMetadata\Tests\ArrayCache;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 

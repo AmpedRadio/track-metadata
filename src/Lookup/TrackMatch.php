@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Lookup;
+namespace AmpedRadio\TrackMetadata\Lookup;
 
-use Mavrck\MusicianProfiler\Source\TrackCandidate;
+use AmpedRadio\TrackMetadata\Source\TrackCandidate;
 
 final readonly class TrackMatch
 {

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Source;
+namespace AmpedRadio\TrackMetadata\Source;
 
-use Mavrck\MusicianProfiler\Exception\SourceUnavailableException;
-use Mavrck\MusicianProfiler\Http\JsonClient;
-use Mavrck\MusicianProfiler\Http\JsonData;
-use Mavrck\MusicianProfiler\Link\ArtistImage;
-use Mavrck\MusicianProfiler\Link\ArtistImageType;
+use AmpedRadio\TrackMetadata\Exception\SourceUnavailableException;
+use AmpedRadio\TrackMetadata\Http\JsonClient;
+use AmpedRadio\TrackMetadata\Http\JsonData;
+use AmpedRadio\TrackMetadata\Link\ArtistImage;
+use AmpedRadio\TrackMetadata\Link\ArtistImageType;
 use SensitiveParameter;
 
 final readonly class TheAudioDbSource implements ArtistImageSourceInterface

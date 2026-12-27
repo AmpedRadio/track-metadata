@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Http;
+namespace AmpedRadio\TrackMetadata\Http;
 
 use GuzzleHttp\Psr7\Request;
 use JsonException;
-use Mavrck\MusicianProfiler\Exception\SourceUnavailableException;
+use AmpedRadio\TrackMetadata\Exception\SourceUnavailableException;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ResponseInterface;

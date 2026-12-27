@@ -2,30 +2,30 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests\Unit\Lookup;
+namespace AmpedRadio\TrackMetadata\Tests\Unit\Lookup;
 
 use GuzzleHttp\Psr7\Response;
-use Mavrck\MusicianProfiler\Config\ProfilerConfig;
-use Mavrck\MusicianProfiler\Content\ContentClassification;
-use Mavrck\MusicianProfiler\Content\ContentType;
-use Mavrck\MusicianProfiler\Http\JsonClient;
-use Mavrck\MusicianProfiler\Link\ArtworkLink;
-use Mavrck\MusicianProfiler\Link\Service;
-use Mavrck\MusicianProfiler\Lookup\LookupResult;
-use Mavrck\MusicianProfiler\MusicianProfiler;
-use Mavrck\MusicianProfiler\Source\ArtworkSourceInterface;
-use Mavrck\MusicianProfiler\Source\CachedArtworkSource;
-use Mavrck\MusicianProfiler\Source\CoverArtArchiveSource;
-use Mavrck\MusicianProfiler\Source\ItunesSource;
-use Mavrck\MusicianProfiler\Source\MusicBrainzSource;
-use Mavrck\MusicianProfiler\Source\SourceInterface;
-use Mavrck\MusicianProfiler\Source\SourceType;
-use Mavrck\MusicianProfiler\Source\TrackCandidate;
-use Mavrck\MusicianProfiler\Source\TrackQuery;
-use Mavrck\MusicianProfiler\Tests\ArrayCache;
-use Mavrck\MusicianProfiler\Tests\FakeHttpClient;
-use Mavrck\MusicianProfiler\Tests\FakeTimer;
-use Mavrck\MusicianProfiler\TrackProfile;
+use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
+use AmpedRadio\TrackMetadata\Content\ContentClassification;
+use AmpedRadio\TrackMetadata\Content\ContentType;
+use AmpedRadio\TrackMetadata\Http\JsonClient;
+use AmpedRadio\TrackMetadata\Link\ArtworkLink;
+use AmpedRadio\TrackMetadata\Link\Service;
+use AmpedRadio\TrackMetadata\Lookup\LookupResult;
+use AmpedRadio\TrackMetadata\TrackProfiler;
+use AmpedRadio\TrackMetadata\Source\ArtworkSourceInterface;
+use AmpedRadio\TrackMetadata\Source\CachedArtworkSource;
+use AmpedRadio\TrackMetadata\Source\CoverArtArchiveSource;
+use AmpedRadio\TrackMetadata\Source\ItunesSource;
+use AmpedRadio\TrackMetadata\Source\MusicBrainzSource;
+use AmpedRadio\TrackMetadata\Source\SourceInterface;
+use AmpedRadio\TrackMetadata\Source\SourceType;
+use AmpedRadio\TrackMetadata\Source\TrackCandidate;
+use AmpedRadio\TrackMetadata\Source\TrackQuery;
+use AmpedRadio\TrackMetadata\Tests\ArrayCache;
+use AmpedRadio\TrackMetadata\Tests\FakeHttpClient;
+use AmpedRadio\TrackMetadata\Tests\FakeTimer;
+use AmpedRadio\TrackMetadata\TrackProfile;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -94,7 +94,7 @@ final class TrackLookupTest extends TestCase
     public function it_returns_suggestions_but_no_links_when_nothing_fits(): void
     {
         $http = new FakeHttpClient(['itunes' => [['results' => [self::ITUNES['results'][0]]]]]);
-        $profiler = new MusicianProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http);
+        $profiler = new TrackProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http);
         $track = $profiler->fromText('Beyonce', 'Halo');
         $result = $profiler->lookUp($track);
 
@@ -109,7 +109,7 @@ final class TrackLookupTest extends TestCase
     public function it_does_not_look_up_station_audio_unless_told_to(): void
     {
         $http = new FakeHttpClient(['itunes' => [[]]]);
-        $profiler = new MusicianProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http);
+        $profiler = new TrackProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http);
         $jingle = new TrackProfile('A', 'B', null, 'A', 'B', classification: new ContentClassification(ContentType::NotSong));
 
         self::assertTrue($profiler->lookUp($jingle)->skipped);
@@ -123,7 +123,7 @@ final class TrackLookupTest extends TestCase
     public function it_needs_an_artist_and_a_title(): void
     {
         $http = new FakeHttpClient([]);
-        $profiler = new MusicianProfiler(httpClient: $http);
+        $profiler = new TrackProfiler(httpClient: $http);
 
         self::assertSame([], $profiler->lookUp($profiler->fromString('Station Name'))->matches);
         self::assertSame([], $http->requests);
@@ -133,7 +133,7 @@ final class TrackLookupTest extends TestCase
     public function it_searches_the_chosen_country(): void
     {
         $http = new FakeHttpClient(['itunes' => [[]]]);
-        $profiler = new MusicianProfiler(new ProfilerConfig(sources: [SourceType::Itunes], country: 'CA'), httpClient: $http);
+        $profiler = new TrackProfiler(new ProfilerConfig(sources: [SourceType::Itunes], country: 'CA'), httpClient: $http);
         $track = $profiler->fromText('A', 'B');
 
         self::assertSame('GB', $profiler->lookUp($track, country: 'gb')->country);
@@ -144,7 +144,7 @@ final class TrackLookupTest extends TestCase
     public function it_keeps_the_albums_own_name_when_the_match_is_from_another_release(): void
     {
         $http = new FakeHttpClient(['itunes' => [self::ITUNES]]);
-        $profiler = new MusicianProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http);
+        $profiler = new TrackProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http);
 
         self::assertSame('Greatest Hits', $profiler->lookUp($profiler->fromText('Beyonce', 'Halo', 'Greatest Hits'))->track->album);
     }
@@ -181,7 +181,7 @@ final class TrackLookupTest extends TestCase
     public function it_needs_no_requests_for_a_song_in_the_cache(): void
     {
         $http = new FakeHttpClient(['itunes' => [self::ITUNES]]);
-        $profiler = new MusicianProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http, cache: new ArrayCache());
+        $profiler = new TrackProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http, cache: new ArrayCache());
         $track = $profiler->fromText('Beyonce', 'Halo');
 
         self::assertEquals($profiler->lookUp($track), $profiler->lookUp($track));
@@ -254,7 +254,7 @@ final class TrackLookupTest extends TestCase
             'coverartarchive.org' => $cover === null ? [] : [$cover],
         ]);
         $client = new JsonClient($http, 'test', 0, new FakeTimer());
-        $profiler = new MusicianProfiler(new ProfilerConfig(sources: array_map(static fn(SourceType $type) => match ($type) {
+        $profiler = new TrackProfiler(new ProfilerConfig(sources: array_map(static fn(SourceType $type) => match ($type) {
             SourceType::Itunes => new ItunesSource($client),
             SourceType::MusicBrainz => new MusicBrainzSource($client),
             SourceType::CoverArtArchive => new CoverArtArchiveSource($client),
@@ -273,7 +273,7 @@ final class TrackLookupTest extends TestCase
             new TrackCandidate('test', 'known', 'Tom Petty and the Heartbreakers', 'American Girl', releaseCount: 90),
         ]);
         $source->method('complete')->willReturnArgument(0);
-        $profiler = new MusicianProfiler(new ProfilerConfig(sources: [$source]));
+        $profiler = new TrackProfiler(new ProfilerConfig(sources: [$source]));
 
         self::assertSame('Tom Petty and the Heartbreakers', $profiler->lookUp($profiler->fromText('Tom Petty', 'American Girl'))->track->artist);
     }
@@ -282,7 +282,7 @@ final class TrackLookupTest extends TestCase
     public function it_does_not_repeat_a_featured_artist_who_is_credited_already(): void
     {
         $http = new FakeHttpClient(['itunes' => [['results' => [['trackId' => 1, 'artistName' => 'Charli xcx & John Cale', 'trackName' => 'House']]]]]);
-        $profiler = new MusicianProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http);
+        $profiler = new TrackProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http);
         $track = $profiler->lookUp($profiler->fromText('Charli XCX', 'House (feat. John Cale)'))->track;
 
         self::assertSame('Charli xcx & John Cale', $track->displayArtist);
@@ -304,7 +304,7 @@ final class TrackLookupTest extends TestCase
                 'release/edition' => [['label-info' => [['label' => ['name' => 'Columbia']]]]],
             ]);
             $source = new MusicBrainzSource(new JsonClient($http, 'test', 0, new FakeTimer()));
-            $profiler = new MusicianProfiler(new ProfilerConfig(sources: [$source], includeLabel: $include), cache: new ArrayCache());
+            $profiler = new TrackProfiler(new ProfilerConfig(sources: [$source], includeLabel: $include), cache: new ArrayCache());
             $track = $profiler->fromText('Beyonce', 'Halo', label: $known);
 
             $labels = [$profiler->lookUp($track)->track->label, $profiler->lookUp($track)->track->label];
@@ -324,7 +324,7 @@ final class TrackLookupTest extends TestCase
     public function it_keeps_the_version_labels_the_track_came_with(string $title, string $displayTitle, array $labels): void
     {
         $http = new FakeHttpClient(['itunes' => [['results' => [['trackId' => 1, 'artistName' => 'Beyoncé', 'trackName' => 'Halo (Radio Version)']]]]]);
-        $profiler = new MusicianProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http);
+        $profiler = new TrackProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http);
         $result = $profiler->lookUp($profiler->fromText('Beyonce', $title));
 
         self::assertCount(1, $result->matches);
@@ -351,7 +351,7 @@ final class TrackLookupTest extends TestCase
                 return $candidate;
             }
         };
-        $profiler = new MusicianProfiler(new ProfilerConfig(sources: [$source]), httpClient: new FakeHttpClient([]));
+        $profiler = new TrackProfiler(new ProfilerConfig(sources: [$source]), httpClient: new FakeHttpClient([]));
 
         self::assertSame(1970, $profiler->lookUp($profiler->fromText('A', 'B'))->track->year);
     }
@@ -359,18 +359,18 @@ final class TrackLookupTest extends TestCase
     /**
      * Uses both built-in sources, without really waiting between calls.
      */
-    private function profiler(FakeHttpClient $http): MusicianProfiler
+    private function profiler(FakeHttpClient $http): TrackProfiler
     {
         $client = new JsonClient($http, 'test', 0, new FakeTimer());
 
-        return new MusicianProfiler(new ProfilerConfig(sources: [new ItunesSource($client), new MusicBrainzSource($client)]));
+        return new TrackProfiler(new ProfilerConfig(sources: [new ItunesSource($client), new MusicBrainzSource($client)]));
     }
 
     #[Test]
     public function it_uses_itunes_and_musicbrainz_by_default(): void
     {
         $http = new FakeHttpClient(['itunes' => [[]], 'musicbrainz' => [[]]]);
-        $profiler = new MusicianProfiler(httpClient: $http);
+        $profiler = new TrackProfiler(httpClient: $http);
         $profiler->lookUp($profiler->fromText('A', 'B'));
 
         self::assertCount(2, $http->requests);

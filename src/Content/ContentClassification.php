@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Content;
+namespace AmpedRadio\TrackMetadata\Content;
 
 final readonly class ContentClassification
 {

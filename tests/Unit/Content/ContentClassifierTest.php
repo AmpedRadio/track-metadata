@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests\Unit\Content;
+namespace AmpedRadio\TrackMetadata\Tests\Unit\Content;
 
-use Mavrck\MusicianProfiler\Audio\AudioFile;
-use Mavrck\MusicianProfiler\Audio\AudioFormat;
-use Mavrck\MusicianProfiler\Config\ProfilerConfig;
-use Mavrck\MusicianProfiler\Content\ContentClassifier;
-use Mavrck\MusicianProfiler\Content\ContentType;
+use AmpedRadio\TrackMetadata\Audio\AudioFile;
+use AmpedRadio\TrackMetadata\Audio\AudioFormat;
+use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
+use AmpedRadio\TrackMetadata\Content\ContentClassifier;
+use AmpedRadio\TrackMetadata\Content\ContentType;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;

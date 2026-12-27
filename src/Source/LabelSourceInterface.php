@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Source;
+namespace AmpedRadio\TrackMetadata\Source;
 
-use Mavrck\MusicianProfiler\Exception\SourceUnavailableException;
+use AmpedRadio\TrackMetadata\Exception\SourceUnavailableException;
 
 /**
  * A source that can also say which record label put an album out.

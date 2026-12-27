@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests\Unit\Name;
+namespace AmpedRadio\TrackMetadata\Tests\Unit\Name;
 
-use Mavrck\MusicianProfiler\Name\TrackNameParser;
-use Mavrck\MusicianProfiler\Name\TrackVersion;
+use AmpedRadio\TrackMetadata\Name\TrackNameParser;
+use AmpedRadio\TrackMetadata\Name\TrackVersion;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;

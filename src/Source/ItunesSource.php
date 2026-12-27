@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Source;
+namespace AmpedRadio\TrackMetadata\Source;
 
-use Mavrck\MusicianProfiler\Http\JsonClient;
-use Mavrck\MusicianProfiler\Http\JsonData;
-use Mavrck\MusicianProfiler\Link\ArtworkLink;
-use Mavrck\MusicianProfiler\Link\Service;
-use Mavrck\MusicianProfiler\Link\ServiceLink;
+use AmpedRadio\TrackMetadata\Http\JsonClient;
+use AmpedRadio\TrackMetadata\Http\JsonData;
+use AmpedRadio\TrackMetadata\Link\ArtworkLink;
+use AmpedRadio\TrackMetadata\Link\Service;
+use AmpedRadio\TrackMetadata\Link\ServiceLink;
 
 final readonly class ItunesSource implements SourceInterface
 {

@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Config;
+namespace AmpedRadio\TrackMetadata\Config;
 
-use Mavrck\MusicianProfiler\Name\VersionType;
-use Mavrck\MusicianProfiler\Source\ArtistImageSourceInterface;
-use Mavrck\MusicianProfiler\Source\ArtworkSourceInterface;
-use Mavrck\MusicianProfiler\Source\SourceInterface;
-use Mavrck\MusicianProfiler\Source\SourceType;
+use AmpedRadio\TrackMetadata\Name\VersionType;
+use AmpedRadio\TrackMetadata\Source\ArtistImageSourceInterface;
+use AmpedRadio\TrackMetadata\Source\ArtworkSourceInterface;
+use AmpedRadio\TrackMetadata\Source\SourceInterface;
+use AmpedRadio\TrackMetadata\Source\SourceType;
 use SensitiveParameter;
 
 /**
@@ -90,6 +90,6 @@ final readonly class ProfilerConfig
         public float $maxDownloadTime = 60.0,
         #[SensitiveParameter]
         public ?string $theAudioDbKey = null,
-        public string $userAgent = 'musician-profiler',
+        public string $userAgent = 'track-metadata',
     ) {}
 }

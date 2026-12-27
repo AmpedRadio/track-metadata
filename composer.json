@@ -1,9 +1,9 @@
 {
-    "name": "mavrck/musician-profiler",
-    "description": "Builds a comprehensive musician profile from a number of online sources.",
+    "name": "ampedradio/track-metadata",
+    "description": "Builds clean track details, service links and artwork from audio files or text, for radio, streaming and now playing displays.",
     "type": "library",
     "license": "MIT",
-    "keywords": ["music", "musician", "artist", "profile"],
+    "keywords": ["music", "metadata", "track", "artwork", "isrc", "radio", "now-playing"],
     "authors": [
         {
             "name": "Bill Condo"
@@ -21,12 +21,12 @@
     },
     "autoload": {
         "psr-4": {
-            "Mavrck\\MusicianProfiler\\": "src/"
+            "AmpedRadio\\TrackMetadata\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Mavrck\\MusicianProfiler\\Tests\\": "tests/"
+            "AmpedRadio\\TrackMetadata\\Tests\\": "tests/"
         }
     },
     "scripts": {

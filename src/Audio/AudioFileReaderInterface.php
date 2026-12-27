@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Audio;
+namespace AmpedRadio\TrackMetadata\Audio;
 
-use Mavrck\MusicianProfiler\Exception\UnreadableFileException;
-use Mavrck\MusicianProfiler\Exception\UnsupportedFormatException;
+use AmpedRadio\TrackMetadata\Exception\UnreadableFileException;
+use AmpedRadio\TrackMetadata\Exception\UnsupportedFormatException;
 
 interface AudioFileReaderInterface
 {

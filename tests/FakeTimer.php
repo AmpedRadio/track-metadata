@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests;
+namespace AmpedRadio\TrackMetadata\Tests;
 
-use Mavrck\MusicianProfiler\Http\TimerInterface;
+use AmpedRadio\TrackMetadata\Http\TimerInterface;
 
 final class FakeTimer implements TimerInterface
 {

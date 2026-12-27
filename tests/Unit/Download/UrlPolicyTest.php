@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests\Unit\Download;
+namespace AmpedRadio\TrackMetadata\Tests\Unit\Download;
 
-use Mavrck\MusicianProfiler\Download\UrlPolicy;
-use Mavrck\MusicianProfiler\Exception\UrlNotAllowedException;
+use AmpedRadio\TrackMetadata\Download\UrlPolicy;
+use AmpedRadio\TrackMetadata\Exception\UrlNotAllowedException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;

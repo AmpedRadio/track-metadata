@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Download;
+namespace AmpedRadio\TrackMetadata\Download;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Psr7\Utils;
-use Mavrck\MusicianProfiler\Exception\DownloadFailedException;
+use AmpedRadio\TrackMetadata\Exception\DownloadFailedException;
 use Psr\Http\Message\ResponseInterface;
 
 final readonly class HttpFileDownloader implements FileDownloaderInterface

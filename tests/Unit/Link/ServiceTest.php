@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests\Unit\Link;
+namespace AmpedRadio\TrackMetadata\Tests\Unit\Link;
 
-use Mavrck\MusicianProfiler\Link\Service;
+use AmpedRadio\TrackMetadata\Link\Service;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;

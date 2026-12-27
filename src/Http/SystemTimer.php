@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Http;
+namespace AmpedRadio\TrackMetadata\Http;
 
 final readonly class SystemTimer implements TimerInterface
 {
