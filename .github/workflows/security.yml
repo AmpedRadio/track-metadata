@@ -1,0 +1,49 @@
+name: Security
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    # Every day, because new vulnerabilities are reported even when nothing here changes.
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  vulnerabilities:
+    name: Known vulnerabilities (${{ matrix.dependencies }} dependencies)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dependencies: newest
+            flags: ''
+          # Fails when composer.json allows a version that is known to be unsafe.
+          - dependencies: oldest
+            flags: --prefer-lowest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.5'
+          coverage: none
+
+      # Nothing is installed, so no package code runs here.
+      - run: composer update --no-install --no-interaction ${{ matrix.flags }}
+        env:
+          # Without this, Composer hides unsafe versions instead of reporting them.
+          COMPOSER_NO_SECURITY_BLOCKING: 1
+
+      - run: composer audit --locked

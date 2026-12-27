@@ -32,3 +32,4 @@ Notable changes to this project are documented here, following [Keep a Changelog
 - Only take an ISRC from the same version of a song, and artist pictures from the artist that was searched for.
 - Read text in the older Windows encoding, and more ways of writing credits.
 - Refuse malformed hosts and links that are not web addresses.
+- Require Guzzle 7.19.1 or 8.8.1 and up, because older versions have known vulnerabilities.
