@@ -10,6 +10,16 @@ use Uri\Rfc3986\Uri;
 
 /**
  * Decides which URLs may be fetched. Nothing is allowed unless its host is listed.
+ *
+ * This protects against visitors who submit a URL to make the server reach private services. A URL is
+ * refused when:
+ *
+ * - it is not http or https
+ * - its host is not listed, or it uses a port that is not
+ * - it holds a username or password, or a malformed host
+ * - it is an insecure address that a secure one redirected to
+ *
+ * It compares names only, and does not check which address a host leads to. List only hosts you trust.
  */
 final readonly class UrlPolicy
 {

@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace AmpedRadio\TrackMetadata\Source;
 
 /**
- * The sources that come with this package.
+ * The sources that come with this package and need no key.
+ *
+ * Use these in the `sources` setting to choose services and their order. TheAudioDB is not listed, because it
+ * is added by setting its key.
  */
 enum SourceType: string
 {

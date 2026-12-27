@@ -8,6 +8,9 @@ use Psr\SimpleCache\CacheInterface;
 
 /**
  * Stores what sources answered, using keys and lifetimes that are the same for every kind of source.
+ *
+ * It works with any PSR-16 cache. An empty answer is kept for a shorter time, because a new song may be added
+ * to a service later.
  */
 final readonly class SourceCache
 {
@@ -33,6 +36,9 @@ final readonly class SourceCache
         return self::PREFIX . hash('xxh128', serialize([$source, $action, $subject]));
     }
 
+    /**
+     * Returns null when nothing is stored, or when it has expired.
+     */
     public function get(string $key): mixed
     {
         return $this->cache->get($key);

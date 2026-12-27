@@ -13,6 +13,10 @@ use AmpedRadio\TrackMetadata\Link\ServiceLink;
 
 /**
  * Turns candidates into plain arrays and back, so that any cache can store them.
+ *
+ * Some caches cannot store objects, and reading objects back from a shared cache can be unsafe. What comes
+ * back is checked, and anything damaged is left out. When you add a field to TrackCandidate, add it here too,
+ * and change the prefix in SourceCache.
  */
 final readonly class CandidateNormalizer
 {

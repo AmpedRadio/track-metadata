@@ -10,6 +10,9 @@ use NoDiscard;
 
 /**
  * A recording a source suggested, with its names as the source wrote them.
+ *
+ * Only the source, ID, artist and title are required. Leave out what a source does not know. The more it
+ * fills in, the better a match can be judged and the more a lookup can return.
  */
 final readonly class TrackCandidate
 {

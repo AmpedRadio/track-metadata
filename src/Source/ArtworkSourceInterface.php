@@ -9,6 +9,9 @@ use AmpedRadio\TrackMetadata\Link\ArtworkLink;
 
 /**
  * A source that cannot search, but has artwork for albums that another source found.
+ *
+ * It is asked about one album after a match, and needs a source that supplies MusicBrainz album IDs, such as
+ * MusicBrainzSource. Add your own through the `sources` setting.
  */
 interface ArtworkSourceInterface
 {

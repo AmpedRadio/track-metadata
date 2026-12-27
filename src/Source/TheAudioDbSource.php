@@ -12,6 +12,12 @@ use AmpedRadio\TrackMetadata\Link\ArtistImageType;
 use Override;
 use SensitiveParameter;
 
+/**
+ * Finds photos, logos and backgrounds of artists in TheAudioDB.
+ *
+ * It is added when `theAudioDbKey` is set, and needs MusicBrainz as a source to know who the artist is. The key
+ * is part of the address of every request, so it is kept out of error messages.
+ */
 final readonly class TheAudioDbSource implements ArtistImageSourceInterface
 {
     private const string URL = 'https://www.theaudiodb.com/api/v1/json/';

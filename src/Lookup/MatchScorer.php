@@ -13,6 +13,17 @@ use Normalizer;
 
 /**
  * Decides how likely it is that a candidate is the track being looked for.
+ *
+ * The score runs from 0 to 1. It starts with how alike the artists and the titles are, and goes down when
+ * something else disagrees:
+ *
+ * - A lot for a clearly different recording, such as a live version, another number in the title, or a
+ *   duration that is far off.
+ * - A little for another album, a radio edit or a slightly different duration.
+ * - Not at all for a remaster.
+ *
+ * A matching ISRC gives a full score, as long as the artist or title agrees too. Case, accents,
+ * punctuation and a leading "The" are ignored when names are compared.
  */
 final readonly class MatchScorer
 {
@@ -27,6 +38,9 @@ final readonly class MatchScorer
         private TrackNameParser $names = new TrackNameParser(),
     ) {}
 
+    /**
+     * Rates a candidate from 0 (nothing alike) to 1 (certain).
+     */
     public function score(TrackQuery $query, TrackCandidate $candidate): float
     {
         $artist = $this->artistSimilarity($query, $candidate);
@@ -57,6 +71,9 @@ final readonly class MatchScorer
         return $this->versionFactor($wanted, $this->versions($candidate)) === 1.0;
     }
 
+    /**
+     * Whether two names are most likely the same, apart from small differences in spelling.
+     */
     public function areSimilar(string $first, string $second): bool
     {
         return $this->similarity($first, $second) >= self::SIMILAR;

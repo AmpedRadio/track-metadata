@@ -13,7 +13,14 @@ use AmpedRadio\TrackMetadata\Source\SourceType;
 use SensitiveParameter;
 
 /**
- * Every setting has a default, so pass only the ones you want to change.
+ * All settings in one place.
+ *
+ * Every setting has a default, so pass only the ones you want to change, by name:
+ *
+ *     new ProfilerConfig(country: 'CA', includeLabel: true);
+ *
+ * Settings that make no sense, such as a confidence above 1, are refused right away. The default lists are
+ * public constants, so that you can add to them instead of copying them.
  */
 final readonly class ProfilerConfig
 {

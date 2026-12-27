@@ -14,7 +14,11 @@ use AmpedRadio\TrackMetadata\Name\TrackNameParser;
 use AmpedRadio\TrackMetadata\Name\TrackVersion;
 
 /**
- * Splits names into their parts and decides how they are displayed.
+ * Builds track profiles, so that every track is cleaned and displayed by the same rules.
+ *
+ * It has the names split into parts, merges the featured artists found in the artist and the title,
+ * and puts the display values together. A featured artist who is already part of the main credit is not
+ * repeated. Which version labels are shown, and where featured artists go, comes from ProfilerConfig.
  */
 final readonly class TrackProfileFactory
 {

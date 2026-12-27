@@ -12,6 +12,15 @@ use AmpedRadio\TrackMetadata\Lookup\MatchScorer;
 use AmpedRadio\TrackMetadata\Name\VersionType;
 use Override;
 
+/**
+ * Searches MusicBrainz, an open music encyclopedia that needs no key.
+ *
+ * It supplies ISRCs, the album a song first came out on, links to other services, and the IDs that the Cover
+ * Art Archive and TheAudioDB need. When the track has an ISRC, that is tried first.
+ *
+ * Searches bring back most details. The links need a second request, which `complete()` makes for the best
+ * match only, because MusicBrainz allows one call a second.
+ */
 final readonly class MusicBrainzSource implements SourceInterface, LabelSourceInterface
 {
     private const string URL = 'https://musicbrainz.org/ws/2/';

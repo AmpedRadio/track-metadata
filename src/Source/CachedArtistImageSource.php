@@ -8,6 +8,8 @@ use Override;
 
 /**
  * Remembers which pictures a source has. Failures are never remembered.
+ *
+ * TrackProfiler puts this around a source when it is given a cache. It behaves like the source it wraps.
  */
 final readonly class CachedArtistImageSource implements ArtistImageSourceInterface
 {

@@ -8,6 +8,9 @@ use AmpedRadio\TrackMetadata\Exception\SourceUnavailableException;
 
 /**
  * A source that can also say which record label put an album out.
+ *
+ * Implement it next to SourceInterface. It is only used when `includeLabel` is on, the track has no label yet,
+ * and the source supplied the matched album.
  */
 interface LabelSourceInterface
 {

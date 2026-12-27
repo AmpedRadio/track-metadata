@@ -6,6 +6,9 @@ namespace AmpedRadio\TrackMetadata\Http;
 
 use Override;
 
+/**
+ * Uses the real clock, and really waits.
+ */
 final readonly class SystemTimer implements TimerInterface
 {
     #[Override]

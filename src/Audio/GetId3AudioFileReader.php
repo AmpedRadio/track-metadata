@@ -10,6 +10,17 @@ use AmpedRadio\TrackMetadata\Name\TextDecoder;
 use getID3;
 use Override;
 
+/**
+ * Reads audio files with the getID3 library.
+ *
+ * It adds what getID3 leaves to its users:
+ *
+ * - Refuses anything that is not a local file, and formats this package does not support, such as video.
+ * - Repairs text in WAV files, and text that is not UTF-8.
+ * - Keeps the radio data in WAV files apart from other tags, as `cart` (AES46) and `bext` (Broadcast Wave).
+ *
+ * A file with some damage is still accepted when its format and audio can be recognized.
+ */
 final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
 {
     private const array CART_FIELDS = ['title', 'artist', 'cut_id', 'client_id', 'category', 'classification', 'user_defined_text'];

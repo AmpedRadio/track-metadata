@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Audio;
 
+/**
+ * The audio formats this package reads.
+ *
+ * This is the format of the audio itself, found by looking inside the file. The file's extension is not used.
+ */
 enum AudioFormat: string
 {
     case Mp3 = 'mp3';

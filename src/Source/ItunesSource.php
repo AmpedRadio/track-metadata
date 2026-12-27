@@ -11,6 +11,13 @@ use AmpedRadio\TrackMetadata\Link\Service;
 use AmpedRadio\TrackMetadata\Link\ServiceLink;
 use Override;
 
+/**
+ * Searches Apple's iTunes Search API, which needs no key.
+ *
+ * It supplies Apple Music links, artwork, genre, album and year, but no ISRCs. It often names a collection as
+ * the album, so that is never marked as the original one. Everything comes with the search, so `complete()`
+ * has nothing to add. The country decides which store is searched.
+ */
 final readonly class ItunesSource implements SourceInterface
 {
     private const string URL = 'https://itunes.apple.com/search';

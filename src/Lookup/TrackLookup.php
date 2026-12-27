@@ -25,6 +25,15 @@ use AmpedRadio\TrackMetadata\TrackProfileFactory;
 
 /**
  * Asks each source about a track, in order, and combines the answers that fit.
+ *
+ * 1. Every source that can search suggests recordings, and MatchScorer rates them.
+ * 2. The best one from each source is accepted when it reaches `minimumConfidence`. Among equally good ones,
+ *    the album that the track names is preferred, or else the album the song first came out on.
+ * 3. The first accepted match supplies the artist and title. Other details only fill gaps, so what the
+ *    track already had is kept.
+ * 4. The matched album and artist are used to fetch the cover, the record label and artist pictures.
+ *
+ * An unavailable source is skipped and reported. It never stops the lookup.
  */
 final readonly class TrackLookup
 {
