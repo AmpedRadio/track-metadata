@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mavrck\MusicianProfiler\Content;
+
+use Mavrck\MusicianProfiler\Audio\AudioFile;
+use Mavrck\MusicianProfiler\Config\ProfilerConfig;
+
+/**
+ * Tells songs from ads, jingles and the like, using only what is in the file.
+ */
+final readonly class ContentClassifier
+{
+    /** Where stations and tag editors put a category: tag type, then tag names. */
+    private const array CATEGORY_TAGS = [
+        'cart' => ['category', 'classification'],
+        'id3v2' => ['genre', 'content_group_description', 'grouping'],
+        'id3v1' => ['genre'],
+        'ape' => ['genre', 'grouping'],
+        'vorbiscomment' => ['genre', 'grouping'],
+        'quicktime' => ['genre', 'grouping'],
+        'riff' => ['genre'],
+    ];
+
+    public function __construct(
+        private ProfilerConfig $config,
+    ) {}
+
+    public function classify(AudioFile $file): ContentClassification
+    {
+        return $this->firstMatch($file, $this->config->notSongCategories, ContentType::NotSong)
+            ?? $this->firstMatch($file, $this->config->songCategories, ContentType::Song)
+            ?? new ContentClassification(ContentType::Unknown);
+    }
+
+    /**
+     * @param list<string> $wanted
+     */
+    private function firstMatch(AudioFile $file, array $wanted, ContentType $type): ?ContentClassification
+    {
+        $wanted = array_map(mb_strtolower(...), $wanted);
+
+        foreach (self::CATEGORY_TAGS as $source => $names) {
+            foreach ($names as $name) {
+                foreach ($file->tags[$source][$name] ?? [] as $value) {
+                    if (in_array(mb_strtolower($value), $wanted, true)) {
+                        return new ContentClassification($type, "{$source} {$name}: {$value}");
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+}

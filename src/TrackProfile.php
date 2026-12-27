@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mavrck\MusicianProfiler;
+
+use Mavrck\MusicianProfiler\Audio\AudioFile;
+use Mavrck\MusicianProfiler\Content\ContentClassification;
+use Mavrck\MusicianProfiler\Content\ContentType;
+use Mavrck\MusicianProfiler\Name\TrackVersion;
+
+/**
+ * A track split into its parts, with a suggested way to display it.
+ */
+final readonly class TrackProfile
+{
+    /**
+     * @param string|null $artist The main artist, without featured artists.
+     * @param string|null $title The title, without featured artists or version labels.
+     * @param list<string> $featuredArtists
+     * @param list<TrackVersion> $versions
+     * @param AudioFile|null $file The original, unchanged values, when the profile came from a file.
+     */
+    public function __construct(
+        public ?string $artist,
+        public ?string $title,
+        public ?string $album,
+        public ?string $displayArtist,
+        public ?string $displayTitle,
+        public string $originalArtist = '',
+        public string $originalTitle = '',
+        public array $featuredArtists = [],
+        public array $versions = [],
+        public ?string $isrc = null,
+        public ?string $genre = null,
+        public ?string $label = null,
+        public ?int $year = null,
+        public ?int $trackNumber = null,
+        public ?int $trackTotal = null,
+        public ContentClassification $classification = new ContentClassification(ContentType::Unknown),
+        public ?AudioFile $file = null,
+    ) {}
+}
