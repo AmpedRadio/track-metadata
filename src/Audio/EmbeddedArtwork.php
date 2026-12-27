@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Data;
+namespace Mavrck\MusicianProfiler\Audio;
 
 final readonly class EmbeddedArtwork
 {

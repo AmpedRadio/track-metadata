@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests\Unit\Analysis;
+namespace Mavrck\MusicianProfiler\Tests\Unit\Audio;
 
-use Mavrck\MusicianProfiler\Analysis\TagResolver;
-use Mavrck\MusicianProfiler\Data\AudioFile;
-use Mavrck\MusicianProfiler\Enums\AudioFormat;
+use Mavrck\MusicianProfiler\Audio\AudioFile;
+use Mavrck\MusicianProfiler\Audio\AudioFormat;
+use Mavrck\MusicianProfiler\Audio\TagResolver;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;

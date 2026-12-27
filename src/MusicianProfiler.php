@@ -4,22 +4,21 @@ declare(strict_types=1);
 
 namespace Mavrck\MusicianProfiler;
 
-use Mavrck\MusicianProfiler\Enums\FeaturedArtistPlacement;
-use Mavrck\MusicianProfiler\Data\TrackVersion;
-use Mavrck\MusicianProfiler\Data\ParsedName;
-use Mavrck\MusicianProfiler\Data\ContentClassification;
-use Mavrck\MusicianProfiler\Data\AudioFile;
 use InvalidArgumentException;
-use Mavrck\MusicianProfiler\Analysis\ContentClassifier;
-use Mavrck\MusicianProfiler\Analysis\TagResolver;
+use Mavrck\MusicianProfiler\Audio\AudioFile;
+use Mavrck\MusicianProfiler\Audio\AudioFileReaderInterface;
+use Mavrck\MusicianProfiler\Audio\GetId3AudioFileReader;
+use Mavrck\MusicianProfiler\Audio\TagResolver;
+use Mavrck\MusicianProfiler\Config\FeaturedArtistPlacement;
 use Mavrck\MusicianProfiler\Config\ProfilerConfig;
-use Mavrck\MusicianProfiler\Contracts\AudioFileReader;
-use Mavrck\MusicianProfiler\Data\TrackProfile;
-use Mavrck\MusicianProfiler\Exceptions\UnreadableFileException;
-use Mavrck\MusicianProfiler\Exceptions\UnsupportedFormatException;
-use Mavrck\MusicianProfiler\Parsers\FilenameParser;
-use Mavrck\MusicianProfiler\Parsers\TrackNameParser;
-use Mavrck\MusicianProfiler\Readers\GetId3AudioFileReader;
+use Mavrck\MusicianProfiler\Content\ContentClassification;
+use Mavrck\MusicianProfiler\Content\ContentClassifier;
+use Mavrck\MusicianProfiler\Exception\UnreadableFileException;
+use Mavrck\MusicianProfiler\Exception\UnsupportedFormatException;
+use Mavrck\MusicianProfiler\Name\FilenameParser;
+use Mavrck\MusicianProfiler\Name\ParsedName;
+use Mavrck\MusicianProfiler\Name\TrackNameParser;
+use Mavrck\MusicianProfiler\Name\TrackVersion;
 
 final readonly class MusicianProfiler
 {
@@ -29,7 +28,7 @@ final readonly class MusicianProfiler
 
     public function __construct(
         private ProfilerConfig $config = new ProfilerConfig(),
-        private AudioFileReader $reader = new GetId3AudioFileReader(),
+        private AudioFileReaderInterface $reader = new GetId3AudioFileReader(),
     ) {
         $this->names = new TrackNameParser();
         $this->filenames = new FilenameParser($this->names);

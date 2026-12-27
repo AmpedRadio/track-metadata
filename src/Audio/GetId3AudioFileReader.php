@@ -2,17 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Readers;
+namespace Mavrck\MusicianProfiler\Audio;
 
-use Mavrck\MusicianProfiler\Data\EmbeddedArtwork;
-use Mavrck\MusicianProfiler\Contracts\AudioFileReader;
-use Mavrck\MusicianProfiler\Data\AudioFile;
-use Mavrck\MusicianProfiler\Enums\AudioFormat;
-use Mavrck\MusicianProfiler\Exceptions\UnreadableFileException;
-use Mavrck\MusicianProfiler\Exceptions\UnsupportedFormatException;
+use Mavrck\MusicianProfiler\Exception\UnreadableFileException;
+use Mavrck\MusicianProfiler\Exception\UnsupportedFormatException;
 use getID3;
 
-final readonly class GetId3AudioFileReader implements AudioFileReader
+final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
 {
     private const array CART_FIELDS = ['title', 'artist', 'cut_id', 'client_id', 'category', 'classification', 'user_defined_text'];
 

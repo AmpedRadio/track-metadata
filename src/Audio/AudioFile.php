@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Data;
-
-use Mavrck\MusicianProfiler\Enums\AudioFormat;
+namespace Mavrck\MusicianProfiler\Audio;
 
 /**
  * What a file says about itself, before any cleanup.

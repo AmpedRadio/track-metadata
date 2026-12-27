@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Data;
-
-use Mavrck\MusicianProfiler\Enums\VersionType;
+namespace Mavrck\MusicianProfiler\Name;
 
 final readonly class TrackVersion
 {

@@ -2,11 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Parsers;
-
-use Mavrck\MusicianProfiler\Data\ParsedName;
-use Mavrck\MusicianProfiler\Data\TrackVersion;
-use Mavrck\MusicianProfiler\Enums\VersionType;
+namespace Mavrck\MusicianProfiler\Name;
 
 /**
  * Splits artist and title text into the name itself and the extras around it.

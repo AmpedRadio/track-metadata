@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Analysis;
+namespace Mavrck\MusicianProfiler\Content;
 
+use Mavrck\MusicianProfiler\Audio\AudioFile;
 use Mavrck\MusicianProfiler\Config\ProfilerConfig;
-use Mavrck\MusicianProfiler\Data\AudioFile;
-use Mavrck\MusicianProfiler\Data\ContentClassification;
-use Mavrck\MusicianProfiler\Enums\ContentType;
 
 /**
  * Tells songs from ads, jingles and the like, using only what is in the file.

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests\Unit\Parsers;
+namespace Mavrck\MusicianProfiler\Tests\Unit\Name;
 
-use Mavrck\MusicianProfiler\Parsers\FilenameParser;
+use Mavrck\MusicianProfiler\Name\FilenameParser;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;

@@ -2,13 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Contracts;
+namespace Mavrck\MusicianProfiler\Audio;
 
-use Mavrck\MusicianProfiler\Data\AudioFile;
-use Mavrck\MusicianProfiler\Exceptions\UnreadableFileException;
-use Mavrck\MusicianProfiler\Exceptions\UnsupportedFormatException;
+use Mavrck\MusicianProfiler\Exception\UnreadableFileException;
+use Mavrck\MusicianProfiler\Exception\UnsupportedFormatException;
 
-interface AudioFileReader
+interface AudioFileReaderInterface
 {
     /**
      * @throws UnreadableFileException when the file is missing, damaged or not audio

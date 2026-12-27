@@ -2,9 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Data;
+namespace Mavrck\MusicianProfiler;
 
-use Mavrck\MusicianProfiler\Enums\ContentType;
+use Mavrck\MusicianProfiler\Audio\AudioFile;
+use Mavrck\MusicianProfiler\Content\ContentClassification;
+use Mavrck\MusicianProfiler\Content\ContentType;
+use Mavrck\MusicianProfiler\Name\TrackVersion;
 
 /**
  * A track split into its parts, with a suggested way to display it.

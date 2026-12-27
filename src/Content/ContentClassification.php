@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Data;
-
-use Mavrck\MusicianProfiler\Enums\ContentType;
+namespace Mavrck\MusicianProfiler\Content;
 
 final readonly class ContentClassification
 {

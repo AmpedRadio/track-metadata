@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Enums;
+namespace Mavrck\MusicianProfiler\Config;
 
 enum FeaturedArtistPlacement
 {

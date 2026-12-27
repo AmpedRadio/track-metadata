@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Parsers;
+namespace Mavrck\MusicianProfiler\Name;
 
 final readonly class FilenameParser
 {

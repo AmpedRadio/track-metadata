@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Mavrck\MusicianProfiler\Tests\Unit;
 
 use InvalidArgumentException;
+use Mavrck\MusicianProfiler\Config\FeaturedArtistPlacement;
 use Mavrck\MusicianProfiler\Config\ProfilerConfig;
-use Mavrck\MusicianProfiler\Enums\ContentType;
-use Mavrck\MusicianProfiler\Enums\FeaturedArtistPlacement;
-use Mavrck\MusicianProfiler\Enums\VersionType;
+use Mavrck\MusicianProfiler\Content\ContentType;
 use Mavrck\MusicianProfiler\MusicianProfiler;
+use Mavrck\MusicianProfiler\Name\VersionType;
 use Mavrck\MusicianProfiler\Tests\WavFile;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;

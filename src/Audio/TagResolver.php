@@ -2,9 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Analysis;
-
-use Mavrck\MusicianProfiler\Data\AudioFile;
+namespace Mavrck\MusicianProfiler\Audio;
 
 /**
  * Picks the best value for each field when a file has several kinds of tags.

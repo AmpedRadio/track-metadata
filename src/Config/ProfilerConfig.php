@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Mavrck\MusicianProfiler\Config;
 
-use Mavrck\MusicianProfiler\Enums\FeaturedArtistPlacement;
-use Mavrck\MusicianProfiler\Enums\VersionType;
+use Mavrck\MusicianProfiler\Name\VersionType;
 
 /**
  * Every setting has a default, so pass only the ones you want to change.

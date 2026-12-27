@@ -40,8 +40,8 @@ Pass a `ProfilerConfig` to change one or more settings. Anything you leave out k
 
 ```php
 use Mavrck\MusicianProfiler\Config\ProfilerConfig;
-use Mavrck\MusicianProfiler\Enums\FeaturedArtistPlacement;
-use Mavrck\MusicianProfiler\Enums\VersionType;
+use Mavrck\MusicianProfiler\Config\FeaturedArtistPlacement;
+use Mavrck\MusicianProfiler\Name\VersionType;
 
 $profiler = new MusicianProfiler(new ProfilerConfig(
     hiddenVersions: [VersionType::Remaster, VersionType::RadioEdit],

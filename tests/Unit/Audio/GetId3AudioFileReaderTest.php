@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Mavrck\MusicianProfiler\Tests\Unit\Readers;
+namespace Mavrck\MusicianProfiler\Tests\Unit\Audio;
 
-use Mavrck\MusicianProfiler\Enums\AudioFormat;
-use Mavrck\MusicianProfiler\Exceptions\UnreadableFileException;
-use Mavrck\MusicianProfiler\Exceptions\UnsupportedFormatException;
-use Mavrck\MusicianProfiler\Readers\GetId3AudioFileReader;
+use Mavrck\MusicianProfiler\Audio\AudioFormat;
+use Mavrck\MusicianProfiler\Audio\GetId3AudioFileReader;
+use Mavrck\MusicianProfiler\Exception\UnreadableFileException;
+use Mavrck\MusicianProfiler\Exception\UnsupportedFormatException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
