@@ -20,7 +20,8 @@ Every change, and the code every day, is checked for known vulnerabilities in th
 - Do not list `localhost` or internal hosts when visitors can submit URLs.
 - Names, links and tags come from files and online services. Escape them before you show them on a page.
 - Links and picture addresses from the included sources are always ordinary `http` or `https` addresses. If you write your own source, check its addresses yourself, because escaping does not make a `javascript:` link safe.
-- Keep `theAudioDbKey` out of your code repository, and do not print or log the `ProfilerConfig` or `TrackProfiler` that holds it.
+- Keep `theAudioDbKey` and `auddToken` out of your code repository, and do not print or log the `ProfilerConfig` or `TrackProfiler` that holds them.
+- `recognize()` sends part of a file, or all of a small one, to AudD. Do not use it for audio that must stay private. When visitors can start it, limit how often, because every request costs money.
 
 ### Files from people you do not trust
 

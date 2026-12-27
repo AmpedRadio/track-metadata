@@ -79,6 +79,8 @@ final readonly class TrackProfileFactory
      * Uses better names for a track, and keeps its original ones.
      *
      * Version labels stay as they were, because a store may only have another version of the same song.
+     *
+     * @param bool $keepVersions False when the track had no title, and so no labels to keep.
      */
     public function rename(
         TrackProfile $track,
@@ -88,8 +90,10 @@ final readonly class TrackProfileFactory
         ?string $isrc,
         ?string $genre,
         ?int $year,
+        bool $keepVersions = true,
     ): TrackProfile {
         $renamed = $this->create(artist: $artist, title: $title, album: $album);
+        $versions = $keepVersions ? $track->versions : $renamed->versions;
         $featured = $this->featured($renamed->artist ?? '', [...$renamed->featuredArtists, ...$track->featuredArtists]);
 
         return new TrackProfile(
@@ -97,11 +101,11 @@ final readonly class TrackProfileFactory
             title: $renamed->title,
             album: $renamed->album,
             displayArtist: $this->displayArtist($renamed->artist ?? '', $featured),
-            displayTitle: $this->displayTitle($renamed->title ?? '', $featured, $track->versions),
+            displayTitle: $this->displayTitle($renamed->title ?? '', $featured, $versions),
             originalArtist: $track->originalArtist,
             originalTitle: $track->originalTitle,
             featuredArtists: $featured,
-            versions: $track->versions,
+            versions: $versions,
             isrc: $isrc,
             genre: $genre,
             label: $track->label,

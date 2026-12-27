@@ -7,6 +7,7 @@ namespace AmpedRadio\TrackMetadata;
 use AmpedRadio\TrackMetadata\Audio\AudioFileReaderInterface;
 use AmpedRadio\TrackMetadata\Audio\GetId3AudioFileReader;
 use AmpedRadio\TrackMetadata\Audio\TagResolver;
+use AmpedRadio\TrackMetadata\Config\CountryCode;
 use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
 use AmpedRadio\TrackMetadata\Content\ContentClassifier;
 use AmpedRadio\TrackMetadata\Content\ContentType;
@@ -26,6 +27,11 @@ use AmpedRadio\TrackMetadata\Name\FilenameParser;
 use AmpedRadio\TrackMetadata\Name\IsrcParser;
 use AmpedRadio\TrackMetadata\Name\TrackNameParser;
 use AmpedRadio\TrackMetadata\Name\VersionType;
+use AmpedRadio\TrackMetadata\Recognition\AuddRecognizer;
+use AmpedRadio\TrackMetadata\Recognition\CachedRecognizer;
+use AmpedRadio\TrackMetadata\Recognition\RecognitionResult;
+use AmpedRadio\TrackMetadata\Recognition\RecognizerInterface;
+use AmpedRadio\TrackMetadata\Recognition\TrackRecognition;
 use AmpedRadio\TrackMetadata\Source\ArtistImageSourceInterface;
 use AmpedRadio\TrackMetadata\Source\ArtworkSourceInterface;
 use AmpedRadio\TrackMetadata\Source\CachedArtistImageSource;
@@ -55,6 +61,9 @@ use Psr\SimpleCache\CacheInterface;
  *     $track = $profiler->fromString('Santana - Smooth (feat. Rob Thomas)');
  *     $result = $profiler->lookUp($track);
  *
+ * When a file's names are missing or doubtful, `recognize()` can identify it by its sound. That needs a paid
+ * service, so it only happens when you ask for it.
+ *
  * Everything has a default. Pass a ProfilerConfig to change settings, or your own HTTP client, cache,
  * file reader or downloader to replace a part. Reuse one instance for several songs, because it keeps
  * track of how often each service was called.
@@ -75,6 +84,8 @@ final readonly class TrackProfiler
 
     private FileDownloaderInterface $downloader;
 
+    private ?TrackRecognition $recognition;
+
     public function __construct(
         private ProfilerConfig $config = new ProfilerConfig(),
         private AudioFileReaderInterface $reader = new GetId3AudioFileReader(),
@@ -93,9 +104,17 @@ final readonly class TrackProfiler
             userAgent: $config->userAgent,
         );
         $this->profiles = new TrackProfileFactory($config, $this->names);
+        $client = new JsonClient(
+            client: $httpClient ?? new Client(['timeout' => 10, 'connect_timeout' => 5]),
+            userAgent: $config->userAgent,
+            maxWait: $config->maxWait,
+        );
+        $sourceCache = $cache === null ? null : new SourceCache($cache, ttl: $config->cacheTtl);
+        $recognizer = $this->recognizer($client, $sourceCache);
+        $this->recognition = $recognizer === null ? null : new TrackRecognition($recognizer, $this->profiles, $config->minimumConfidence);
         $this->lookup = new TrackLookup(
             config: $config,
-            sources: $this->sources($httpClient, $cache),
+            sources: $this->sources($client, $sourceCache),
             profiles: $this->profiles,
         );
     }
@@ -236,6 +255,44 @@ final readonly class TrackProfiler
         return $this->lookup->find($track, $country, $evenIfNotSong);
     }
 
+    /**
+     * Identifies a file by its sound, to fill in missing names or to check the ones it has.
+     *
+     * Every call can cost money and sends part of the sound to another company, so use it for files that need it.
+     * Set `auddToken` first. Names are never replaced when the sound disagrees with them. A service that is
+     * unavailable is reported in the result, not thrown.
+     *
+     * @param string $path A local file.
+     * @param TrackProfile|null $track The file's profile, when you already have it.
+     * @param string|null $country Two-letter code of the store to link to, instead of the configured one.
+     * @param bool $evenIfNotSong Recognize jingles, ads and the like too.
+     *
+     * @throws InvalidArgumentException when no service is set, or the country is not a two-letter code
+     * @throws UnreadableFileException
+     * @throws UnsupportedFormatException
+     */
+    public function recognize(string $path, ?TrackProfile $track = null, ?string $country = null, bool $evenIfNotSong = false): RecognitionResult
+    {
+        if ($this->recognition === null) {
+            throw new InvalidArgumentException('Set auddToken or recognizer in the config to recognize songs.');
+        }
+
+        $country = $country === null ? $this->config->country : new CountryCode($country)->value;
+        $track ??= $this->fromFile($path);
+        // Also makes sure that the path is a local audio file, before any of it is sent.
+        $file = $this->reader->read($path);
+
+        return $this->recognition->recognize($path, $file, $track, $country, $evenIfNotSong);
+    }
+
+    private function recognizer(JsonClient $client, ?SourceCache $cache): ?RecognizerInterface
+    {
+        $token = $this->config->auddToken ?? '';
+        $recognizer = $this->config->recognizer ?? ($token === '' ? null : new AuddRecognizer($client, $token));
+
+        return $recognizer === null || $cache === null ? $recognizer : new CachedRecognizer($recognizer, $cache);
+    }
+
     private function fillGaps(?string $artist, ?string $title, string $filename): ArtistTitle
     {
         if ($artist !== null && $title !== null) {
@@ -266,14 +323,8 @@ final readonly class TrackProfiler
     /**
      * @return list<SourceInterface|ArtworkSourceInterface|ArtistImageSourceInterface>
      */
-    private function sources(?ClientInterface $httpClient, ?CacheInterface $cache): array
+    private function sources(JsonClient $client, ?SourceCache $sourceCache): array
     {
-        $client = new JsonClient(
-            client: $httpClient ?? new Client(['timeout' => 10, 'connect_timeout' => 5]),
-            userAgent: $this->config->userAgent,
-            maxWait: $this->config->maxWait,
-        );
-
         $sources = array_map(static fn(SourceType|SourceInterface|ArtworkSourceInterface|ArtistImageSourceInterface $source) => match ($source) {
             SourceType::Itunes => new ItunesSource($client),
             SourceType::MusicBrainz => new MusicBrainzSource($client),
@@ -285,11 +336,9 @@ final readonly class TrackProfiler
             $sources[] = new TheAudioDbSource($client, $this->config->theAudioDbKey);
         }
 
-        if ($cache === null) {
+        if ($sourceCache === null) {
             return $sources;
         }
-
-        $sourceCache = new SourceCache($cache, ttl: $this->config->cacheTtl);
 
         $cached = [];
 

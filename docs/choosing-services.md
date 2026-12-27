@@ -28,6 +28,24 @@ Which online services to use, what each one is good at, and what it costs. Price
 
 **TheAudioDB** ([plans](https://www.theaudiodb.com/pricing), [terms](https://www.theaudiodb.com/docs_terms_of_use.php)): you must name it as the source, and logos may not be altered. The free key is for development projects. The terms do not say whether broadcasting is covered, so ask them if you are unsure.
 
+## Recognizing songs by sound
+
+AudD can identify a file by listening to it. It is separate from the services above, and is only used when you call `recognize()`.
+
+| | AudD |
+|---|---|
+| Good for | Files with missing or wrong names |
+| Less good for | Telling edits of one song apart, and local artists it does not know |
+| Key | Yes, set `auddToken` |
+| Cost | 300 free requests to try it, then from $5 a month with 1,000 requests, and $5 for each 1,000 more |
+| Limit | None published |
+
+**Terms** ([prices](https://audd.io/pricing/), [terms](https://audd.io/terms/)): results may be stored for use in your own products and services. Part of each song is sent to AudD, so check that you are allowed to share music that is not released yet.
+
+It listens to a few seconds, so it can name another edit or a collection the song is on. That is why the album it gives is not used, and its ISRC only when the version and length fit.
+
+We have only tried it with one song, in several file formats, and all were recognized. Try it with songs your station really plays before you rely on it.
+
 ## How they did in our test
 
 We looked up 40 songs by artist and title on 27 December 2026, using each service alone.
