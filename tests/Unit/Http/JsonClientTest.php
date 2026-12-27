@@ -104,6 +104,16 @@ final class JsonClientTest extends TestCase
     }
 
     #[Test]
+    public function it_checks_whether_something_exists_without_following_redirects(): void
+    {
+        $http = new FakeHttpClient(['example.com' => [new Response(307, ['Location' => 'https://other.test/']), new Response(404)]]);
+        $client = $this->client($http);
+
+        self::assertSame([true, false], [$client->exists('https://example.com/a'), $client->exists('https://example.com/b')]);
+        self::assertCount(2, $http->requests);
+    }
+
+    #[Test]
     public function it_reports_other_failures_without_retrying(): void
     {
         $failures = [

@@ -74,6 +74,7 @@ Links and artwork are only returned for matches at or above `minimumConfidence`.
 |---|---|---|---|
 | iTunes Search | Apple Music links, artwork, genre | No | About 20 calls a minute. Artwork must promote the music and sit near an Apple badge |
 | MusicBrainz | ISRCs, original names, links to other services | No | 1 call a second. Commercial use needs a [MetaBrainz plan](https://metabrainz.org/supporters/account-type) |
+| Cover Art Archive | Album covers, up to 1200 pixels | No | Needs MusicBrainz as a source, to find the album. Covers belong to their copyright holders |
 
 You are responsible for following each service's terms. Set `userAgent` to your app's name and a way to reach you, because MusicBrainz asks for it.
 
@@ -104,7 +105,7 @@ $profiler = new MusicianProfiler(new ProfilerConfig(
     featuredArtistPlacement: FeaturedArtistPlacement::WithTitle,
     notSongCategories: [...ProfilerConfig::DEFAULT_NOT_SONG_CATEGORIES, 'imaging'],
     includeEmbeddedArtwork: true,
-    sources: [SourceType::MusicBrainz, SourceType::Itunes],
+    sources: [SourceType::MusicBrainz, SourceType::CoverArtArchive, SourceType::Itunes],
     country: 'CA',
     minimumConfidence: 0.9,
     maxWait: 5.0,
@@ -113,7 +114,7 @@ $profiler = new MusicianProfiler(new ProfilerConfig(
 ));
 ```
 
-`sources` sets which services are used and in what order. It also accepts your own classes that implement `SourceInterface`. To use your own HTTP client, pass any PSR-18 client as `httpClient` to `MusicianProfiler`.
+`sources` sets which services are used and in what order. It also accepts your own classes that implement `SourceInterface`, or `ArtworkSourceInterface` for artwork only. To use your own HTTP client, pass any PSR-18 client as `httpClient` to `MusicianProfiler`.
 
 ## Development
 

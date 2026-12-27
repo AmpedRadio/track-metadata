@@ -12,10 +12,10 @@ use Psr\SimpleCache\CacheInterface;
 final readonly class CachedSource implements SourceInterface
 {
     /** Change this when the stored format changes, so that old entries are ignored. */
-    private const string PREFIX = 'musician_profiler.v1.';
+    public const string PREFIX = 'musician_profiler.v2.';
 
     /** A song nobody knows today may have been added by tomorrow. */
-    private const int LONGEST_EMPTY_TTL = 86_400;
+    public const int LONGEST_EMPTY_TTL = 86_400;
 
     public function __construct(
         private SourceInterface $source,

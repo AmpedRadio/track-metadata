@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Mavrck\MusicianProfiler\Config;
 
 use Mavrck\MusicianProfiler\Name\VersionType;
+use Mavrck\MusicianProfiler\Source\ArtworkSourceInterface;
 use Mavrck\MusicianProfiler\Source\SourceInterface;
 use Mavrck\MusicianProfiler\Source\SourceType;
 
@@ -52,7 +53,7 @@ final readonly class ProfilerConfig
      * @param list<string> $notSongCategories Categories that mark a file as not a song.
      * @param list<string> $songCategories Categories that mark a file as a song.
      * @param bool $includeEmbeddedArtwork Whether to return the image data stored in a file.
-     * @param list<SourceType|SourceInterface> $sources Where to look tracks up, in order of preference.
+     * @param list<SourceType|SourceInterface|ArtworkSourceInterface> $sources Where to look tracks up, in order of preference.
      * @param string $country Two-letter code of the store to search.
      * @param float $minimumConfidence How sure a match must be, from 0 to 1, before it is used.
      * @param float $maxWait The most seconds to wait for a busy source, per request.
@@ -68,7 +69,7 @@ final readonly class ProfilerConfig
         public array $notSongCategories = self::DEFAULT_NOT_SONG_CATEGORIES,
         public array $songCategories = self::DEFAULT_SONG_CATEGORIES,
         public bool $includeEmbeddedArtwork = false,
-        public array $sources = [SourceType::Itunes, SourceType::MusicBrainz],
+        public array $sources = [SourceType::Itunes, SourceType::MusicBrainz, SourceType::CoverArtArchive],
         public string $country = 'US',
         public float $minimumConfidence = 0.8,
         public float $maxWait = 10.0,

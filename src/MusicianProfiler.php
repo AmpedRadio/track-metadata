@@ -14,7 +14,10 @@ use Mavrck\MusicianProfiler\Lookup\LookupResult;
 use Mavrck\MusicianProfiler\Http\JsonClient;
 use Psr\Http\Client\ClientInterface;
 use Psr\SimpleCache\CacheInterface;
+use Mavrck\MusicianProfiler\Source\ArtworkSourceInterface;
+use Mavrck\MusicianProfiler\Source\CachedArtworkSource;
 use Mavrck\MusicianProfiler\Source\CachedSource;
+use Mavrck\MusicianProfiler\Source\CoverArtArchiveSource;
 use GuzzleHttp\Client;
 use Mavrck\MusicianProfiler\Audio\AudioFileReaderInterface;
 use Mavrck\MusicianProfiler\Audio\GetId3AudioFileReader;
@@ -187,7 +190,7 @@ final readonly class MusicianProfiler
     }
 
     /**
-     * @return list<SourceInterface>
+     * @return list<SourceInterface|ArtworkSourceInterface>
      */
     private function sources(?ClientInterface $httpClient, ?CacheInterface $cache): array
     {
@@ -197,14 +200,17 @@ final readonly class MusicianProfiler
             $this->config->maxWait,
         );
 
-        $sources = array_map(static fn(SourceType|SourceInterface $source): SourceInterface => match ($source) {
+        $sources = array_map(static fn(SourceType|SourceInterface|ArtworkSourceInterface $source): SourceInterface|ArtworkSourceInterface => match ($source) {
             SourceType::Itunes => new ItunesSource($client),
             SourceType::MusicBrainz => new MusicBrainzSource($client),
+            SourceType::CoverArtArchive => new CoverArtArchiveSource($client),
             default => $source,
         }, $this->config->sources);
 
         return $cache === null ? $sources : array_map(
-            fn(SourceInterface $source): SourceInterface => new CachedSource($source, $cache, $this->config->cacheTtl),
+            fn(SourceInterface|ArtworkSourceInterface $source): SourceInterface|ArtworkSourceInterface => $source instanceof SourceInterface
+                ? new CachedSource($source, $cache, $this->config->cacheTtl)
+                : new CachedArtworkSource($source, $cache, $this->config->cacheTtl),
             $sources,
         );
     }

@@ -8,6 +8,7 @@ use Mavrck\MusicianProfiler\Http\JsonClient;
 use Mavrck\MusicianProfiler\Http\JsonData;
 use Mavrck\MusicianProfiler\Link\Service;
 use Mavrck\MusicianProfiler\Link\ServiceLink;
+use Mavrck\MusicianProfiler\Lookup\MatchScorer;
 use Mavrck\MusicianProfiler\Name\VersionType;
 
 final readonly class MusicBrainzSource implements SourceInterface
@@ -27,6 +28,7 @@ final readonly class MusicBrainzSource implements SourceInterface
 
     public function __construct(
         private JsonClient $client,
+        private MatchScorer $scorer = new MatchScorer(),
     ) {}
 
     public function name(): string
@@ -37,26 +39,26 @@ final readonly class MusicBrainzSource implements SourceInterface
     public function search(TrackQuery $query): array
     {
         if ($query->isrc !== null) {
-            $candidates = $this->find("isrc:{$query->isrc}");
+            $candidates = $this->find("isrc:{$query->isrc}", $query->album);
 
             if ($candidates !== []) {
                 return $candidates;
             }
         }
 
-        return $this->find($this->searchText($query));
+        return $this->find($this->searchText($query), $query->album);
     }
 
     /**
      * @return list<TrackCandidate>
      */
-    private function find(string $searchText): array
+    private function find(string $searchText, ?string $wantedAlbum): array
     {
         return $this->candidates(new JsonData($this->client->get(self::URL . 'recording', [
             'query' => $searchText,
             'limit' => 100,
             'fmt' => 'json',
-        ], self::INTERVAL)));
+        ], self::INTERVAL)), $wantedAlbum);
     }
 
     public function complete(TrackCandidate $candidate): TrackCandidate
@@ -94,12 +96,15 @@ final readonly class MusicBrainzSource implements SourceInterface
     /**
      * @return list<TrackCandidate>
      */
-    private function candidates(JsonData $data): array
+    private function candidates(JsonData $data, ?string $wantedAlbum): array
     {
-        return array_values(array_filter(array_map($this->candidate(...), $data->get('recordings')->items())));
+        return array_values(array_filter(array_map(
+            fn(JsonData $recording): ?TrackCandidate => $this->candidate($recording, $wantedAlbum),
+            $data->get('recordings')->items(),
+        )));
     }
 
-    private function candidate(JsonData $recording): ?TrackCandidate
+    private function candidate(JsonData $recording, ?string $wantedAlbum): ?TrackCandidate
     {
         $id = $recording->get('id')->text();
         $title = $recording->get('title')->text();
@@ -118,6 +123,11 @@ final readonly class MusicBrainzSource implements SourceInterface
         $year = $this->year($recording->get('first-release-date'));
         $album = $this->album($releases);
 
+        $pictured = $wantedAlbum === null ? $album : array_find($releases, fn(JsonData $release): bool => $this->scorer->isSameAlbum(
+            $wantedAlbum,
+            $release->get('title')->text() ?? '',
+        ));
+
         return new TrackCandidate(
             source: $this->name(),
             id: $id,
@@ -126,6 +136,7 @@ final readonly class MusicBrainzSource implements SourceInterface
             note: $recording->get('disambiguation')->text(),
             album: $album?->get('title')->text(),
             isOriginalAlbum: $album !== null && $this->isOriginal($album, $year),
+            releaseGroupId: $pictured?->get('release-group', 'id')->text(),
             duration: $milliseconds === null ? null : $milliseconds / 1000,
             year: $year,
             isrcs: $this->texts($recording->get('isrcs')),

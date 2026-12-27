@@ -9,8 +9,13 @@ use Mavrck\MusicianProfiler\Config\ProfilerConfig;
 use Mavrck\MusicianProfiler\Content\ContentClassification;
 use Mavrck\MusicianProfiler\Content\ContentType;
 use Mavrck\MusicianProfiler\Http\JsonClient;
+use Mavrck\MusicianProfiler\Link\ArtworkLink;
 use Mavrck\MusicianProfiler\Link\Service;
+use Mavrck\MusicianProfiler\Lookup\LookupResult;
 use Mavrck\MusicianProfiler\MusicianProfiler;
+use Mavrck\MusicianProfiler\Source\ArtworkSourceInterface;
+use Mavrck\MusicianProfiler\Source\CachedArtworkSource;
+use Mavrck\MusicianProfiler\Source\CoverArtArchiveSource;
 use Mavrck\MusicianProfiler\Source\ItunesSource;
 use Mavrck\MusicianProfiler\Source\MusicBrainzSource;
 use Mavrck\MusicianProfiler\Source\SourceInterface;
@@ -180,6 +185,81 @@ final class TrackLookupTest extends TestCase
 
         self::assertEquals($profiler->lookUp($track), $profiler->lookUp($track));
         self::assertCount(1, $http->requests);
+    }
+
+    #[Test]
+    public function it_adds_album_covers_in_the_order_of_the_sources(): void
+    {
+        $result = $this->lookUpWithCovers(new Response(307), [SourceType::CoverArtArchive, SourceType::Itunes, SourceType::MusicBrainz]);
+
+        self::assertSame(['cover-art-archive', 'cover-art-archive', 'cover-art-archive', 'itunes', 'itunes'], array_column($result->artwork, 'source'));
+        self::assertSame('https://coverartarchive.org/release-group/group/front-500', $result->artwork[0]->url);
+        self::assertSame([], $result->problems);
+    }
+
+    #[Test]
+    public function it_keeps_everything_else_when_covers_are_missing_or_unavailable(): void
+    {
+        $sources = [SourceType::Itunes, SourceType::MusicBrainz, SourceType::CoverArtArchive];
+        $missing = $this->lookUpWithCovers(new Response(404), $sources);
+        $down = $this->lookUpWithCovers(new Response(500), $sources);
+
+        self::assertSame([], $missing->problems);
+        self::assertSame(['cover-art-archive'], array_keys($down->problems));
+
+        foreach ([$missing, $down] as $result) {
+            self::assertSame(['itunes', 'itunes'], array_column($result->artwork, 'source'));
+            self::assertCount(2, $result->links);
+        }
+    }
+
+    #[Test]
+    public function it_does_not_fetch_the_cover_of_another_album(): void
+    {
+        // Nothing is prepared for the cover, so asking for it would fail the test.
+        self::assertCount(2, $this->lookUpWithCovers(null, [SourceType::Itunes, SourceType::MusicBrainz, SourceType::CoverArtArchive], 'Other Album')->artwork);
+    }
+
+    #[Test]
+    public function it_remembers_covers_and_their_absence(): void
+    {
+        $cache = new ArrayCache();
+        $source = $this->createMock(ArtworkSourceInterface::class);
+        $source->method('name')->willReturn('test');
+        $source->expects(self::exactly(2))->method('artwork')->willReturnMap([
+            ['known', [new ArtworkLink('https://example.com/1', 500, 'test')]],
+            ['unknown', []],
+        ]);
+        $cached = new CachedArtworkSource($source, $cache, 604_800);
+
+        self::assertEquals($cached->artwork('known'), $cached->artwork('known'));
+        self::assertEquals($cached->artwork('unknown'), $cached->artwork('unknown'));
+        self::assertSame([604_800, 86_400], array_values($cache->ttls));
+    }
+
+    /**
+     * @param list<SourceType> $sources
+     */
+    private function lookUpWithCovers(?Response $cover, array $sources, ?string $album = null): LookupResult
+    {
+        $search = ['recordings' => [[
+            'id' => 'main', 'title' => 'Halo', 'artist-credit' => [['name' => 'Beyoncé']], 'first-release-date' => '2008',
+            'releases' => [['title' => 'I Am', 'date' => '2008', 'release-group' => ['id' => 'group', 'primary-type' => 'Album']]],
+        ]]];
+        $http = new FakeHttpClient([
+            'itunes' => [self::ITUNES],
+            'recording/main' => [self::DETAILS],
+            'recording?' => [$search],
+            'coverartarchive.org' => $cover === null ? [] : [$cover],
+        ]);
+        $client = new JsonClient($http, 'test', 0, new FakeTimer());
+        $profiler = new MusicianProfiler(new ProfilerConfig(sources: array_map(static fn(SourceType $type) => match ($type) {
+            SourceType::Itunes => new ItunesSource($client),
+            SourceType::MusicBrainz => new MusicBrainzSource($client),
+            SourceType::CoverArtArchive => new CoverArtArchiveSource($client),
+        }, $sources)));
+
+        return $profiler->lookUp($profiler->fromText('Beyonce', 'Halo', $album));
     }
 
     #[Test]
