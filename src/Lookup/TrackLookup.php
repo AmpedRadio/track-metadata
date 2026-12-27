@@ -11,6 +11,7 @@ use Mavrck\MusicianProfiler\Link\Service;
 use Mavrck\MusicianProfiler\Link\ServiceLink;
 use Mavrck\MusicianProfiler\Name\TrackVersion;
 use Mavrck\MusicianProfiler\Name\VersionType;
+use Mavrck\MusicianProfiler\Source\ArtworkSourceInterface;
 use Mavrck\MusicianProfiler\Source\SourceInterface;
 use Mavrck\MusicianProfiler\Source\TrackCandidate;
 use Mavrck\MusicianProfiler\Source\TrackQuery;
@@ -27,7 +28,7 @@ final readonly class TrackLookup
     private const float WORTH_MENTIONING = 0.3;
 
     /**
-     * @param list<SourceInterface> $sources In order of preference.
+     * @param list<SourceInterface|ArtworkSourceInterface> $sources In order of preference.
      */
     public function __construct(
         private ProfilerConfig $config,
@@ -62,8 +63,10 @@ final readonly class TrackLookup
         $candidates = [];
         $problems = [];
         $rankings = [];
+        $artwork = [];
+        $searchable = array_filter($this->sources, static fn(object $source): bool => $source instanceof SourceInterface);
 
-        foreach ($this->sources as $index => $source) {
+        foreach ($searchable as $index => $source) {
             try {
                 $rankings[$index] = $this->rank($query, $source->search($query));
             } catch (SourceUnavailableException $exception) {
@@ -75,7 +78,7 @@ final readonly class TrackLookup
         $album = $track->album ?? $original?->album;
 
         foreach ($rankings as $index => $ranked) {
-            $source = $this->sources[$index];
+            $source = $searchable[$index];
             $ranked = $this->preferAlbum($ranked, $album);
             array_push($candidates, ...array_slice($ranked, 0, self::CANDIDATES_PER_SOURCE));
 
@@ -89,22 +92,58 @@ final readonly class TrackLookup
                 $problems[$source->name()] = $exception->getMessage();
                 $matches[] = $ranked[0];
             }
+
+            $artwork[$index] = $matches[count($matches) - 1]->candidate->artwork;
         }
 
         usort($candidates, static fn(TrackMatch $a, TrackMatch $b): int => $b->confidence <=> $a->confidence);
         $found = array_map(static fn(TrackMatch $match): TrackCandidate => $match->candidate, $matches);
 
+        $improved = $this->improve($track, $found, $original);
+        $releaseGroupId = $this->releaseGroupId($track, $improved, $found);
+
+        foreach ($this->sources as $index => $source) {
+            if ($source instanceof ArtworkSourceInterface && $releaseGroupId !== null) {
+                try {
+                    $artwork[$index] = $source->artwork($releaseGroupId);
+                } catch (SourceUnavailableException $exception) {
+                    $problems[$source->name()] = $exception->getMessage();
+                }
+            }
+        }
+
+        ksort($artwork);
+
         return new LookupResult(
-            track: $this->improve($track, $found, $original),
+            track: $improved,
             original: $track,
             country: $country,
             confidence: max([0.0, ...array_map(static fn(TrackMatch $match): float => $match->confidence, $matches)]),
             links: $this->links($found),
-            artwork: array_merge(...array_map(static fn(TrackCandidate $candidate): array => $candidate->artwork, $found)),
+            artwork: array_merge(...array_values($artwork)),
             matches: $matches,
             candidates: $candidates,
             problems: $problems,
         );
+    }
+
+    /**
+     * The album to fetch a cover for, unless it would be a different album than the profile names.
+     *
+     * @param list<TrackCandidate> $found
+     */
+    private function releaseGroupId(TrackProfile $track, TrackProfile $improved, array $found): ?string
+    {
+        foreach ($found as $candidate) {
+            // When the track named its album, the source already looked for that one.
+            $fits = $track->album !== null || $this->scorer->isSameAlbum($improved->album ?? '', $candidate->album ?? '');
+
+            if ($candidate->releaseGroupId !== null && $fits) {
+                return $candidate->releaseGroupId;
+            }
+        }
+
+        return null;
     }
 
     /**

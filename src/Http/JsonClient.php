@@ -38,7 +38,29 @@ final class JsonClient
      */
     public function get(string $url, array $query, float $interval): ?array
     {
-        $request = new Request('GET', $url . '?' . http_build_query($query, encoding_type: PHP_QUERY_RFC3986), [
+        $response = $this->send($url . '?' . http_build_query($query, encoding_type: PHP_QUERY_RFC3986), $interval);
+
+        return $response === null ? null : $this->decode($response, (string) parse_url($url, PHP_URL_HOST));
+    }
+
+    /**
+     * Whether a URL leads to something. A redirect counts, and is not followed.
+     *
+     * @throws SourceUnavailableException
+     */
+    public function exists(string $url, float $interval = 0.0): bool
+    {
+        return $this->send($url, $interval, [200, 301, 302, 303, 307, 308]) !== null;
+    }
+
+    /**
+     * @param list<int> $accepted The statuses that count as an answer.
+     *
+     * @return ResponseInterface|null Null when the service has no such item.
+     */
+    private function send(string $url, float $interval, array $accepted = [200]): ?ResponseInterface
+    {
+        $request = new Request('GET', $url, [
             'Accept' => 'application/json',
             'User-Agent' => $this->userAgent,
         ]);
@@ -60,8 +82,8 @@ final class JsonClient
                 return null;
             }
 
-            if ($status === 200) {
-                return $this->decode($response, $host);
+            if (in_array($status, $accepted, true)) {
+                return $response;
             }
 
             if (! in_array($status, self::RETRYABLE, true)) {

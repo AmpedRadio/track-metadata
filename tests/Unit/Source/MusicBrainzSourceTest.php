@@ -26,9 +26,9 @@ final class MusicBrainzSourceTest extends TestCase
         'isrcs' => ['USABC9912345'],
         'artist-credit' => [['name' => 'First', 'joinphrase' => ' feat. '], ['name' => 'Second', 'joinphrase' => '']],
         'releases' => [
-            ['title' => 'Greatest Hits', 'date' => '1998', 'release-group' => ['primary-type' => 'Album', 'secondary-types' => ['Compilation']]],
+            ['title' => 'Greatest Hits', 'date' => '1998', 'release-group' => ['id' => 'hits', 'primary-type' => 'Album', 'secondary-types' => ['Compilation']]],
             ['title' => 'Later Album', 'date' => '2005', 'release-group' => ['primary-type' => 'Album']],
-            ['title' => 'First Album', 'date' => '1999', 'release-group' => ['primary-type' => 'Album']],
+            ['title' => 'First Album', 'date' => '1999', 'release-group' => ['id' => 'first', 'primary-type' => 'Album']],
             ['title' => 'The Single', 'date' => '1997', 'release-group' => ['primary-type' => 'Single']],
         ],
     ];
@@ -48,6 +48,19 @@ final class MusicBrainzSourceTest extends TestCase
         self::assertSame(1999, $found[0]->year);
         self::assertSame(['USABC9912345'], $found[0]->isrcs);
         self::assertSame(4, $found[0]->releaseCount);
+    }
+
+    #[Test]
+    public function it_picks_the_album_whose_cover_suits_the_track(): void
+    {
+        $groups = [];
+
+        foreach ([null, 'Greatest Hits (Deluxe)', 'Unknown Album'] as $album) {
+            $http = new FakeHttpClient(['recording' => [['recordings' => [self::RECORDING]]]]);
+            $groups[] = $this->source($http)->search(new TrackQuery('First', 'Test Song', album: $album))[0]->releaseGroupId ?? null;
+        }
+
+        self::assertSame(['first', 'hits', null], $groups);
     }
 
     #[Test]
