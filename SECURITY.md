@@ -19,4 +19,11 @@ Every change, and the code every day, is checked for known vulnerabilities in th
 - Only list hosts you trust in `allowedHosts`. No host is allowed by default.
 - Do not list `localhost` or internal hosts when visitors can submit URLs.
 - Names, links and tags come from files and online services. Escape them before you show them on a page.
-- Keep `theAudioDbKey` out of your code repository.
+- Links and picture addresses from the included sources are always ordinary `http` or `https` addresses. If you write your own source, check its addresses yourself, because escaping does not make a `javascript:` link safe.
+- Keep `theAudioDbKey` out of your code repository, and do not print or log the `ProfilerConfig` or `TrackProfiler` that holds it.
+
+### Files from people you do not trust
+
+Read these in a separate process, such as a queue worker, with its own limits on memory and time. Do not read them while a visitor waits for a page.
+
+Files are checked before they are read, but the tags are read by getID3, which can need more than 100 times their size in memory. A file made to abuse this can still end the PHP process, and PHP cannot catch that.

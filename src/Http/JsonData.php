@@ -14,6 +14,8 @@ namespace AmpedRadio\TrackMetadata\Http;
  */
 final readonly class JsonData
 {
+    private const float LARGEST_EXACT = 2.0 ** 53;
+
     public function __construct(
         private mixed $data,
     ) {}
@@ -51,21 +53,34 @@ final readonly class JsonData
     }
 
     /**
+     * The value as the address of a web page or picture, or null when it is not a safe one.
+     */
+    public function url(): ?string
+    {
+        $url = $this->text();
+
+        return $url !== null && WebAddress::isSafe($url) ? $url : null;
+    }
+
+    /**
      * The value as a number, or null when it is not one. Numbers written as text count.
      */
     public function number(): ?float
     {
-        return is_numeric($this->data) ? (float) $this->data : null;
+        $number = is_numeric($this->data) ? (float) $this->data : null;
+
+        // JSON can hold numbers that are too large for PHP, which become infinite.
+        return $number !== null && is_finite($number) ? $number : null;
     }
 
     /**
-     * The value as a whole number, with any decimals cut off.
+     * The value as a whole number, with any decimals cut off. Numbers too large to be exact give null.
      */
     public function integer(): ?int
     {
         $number = $this->number();
 
-        return $number === null ? null : (int) $number;
+        return $number === null || abs($number) > self::LARGEST_EXACT ? null : (int) $number;
     }
 
     /**

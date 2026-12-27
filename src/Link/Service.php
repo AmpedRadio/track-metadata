@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Link;
 
+use AmpedRadio\TrackMetadata\Http\WebAddress;
+
 /**
  * The music services that a track can be linked to.
  *
@@ -22,13 +24,21 @@ enum Service: string
     case SoundCloud = 'soundcloud';
     case Qobuz = 'qobuz';
 
+    /** Every country with an Amazon store. Others can own names such as "music.amazon.example". */
+    private const array AMAZON_HOSTS = [
+        'music.amazon.com', 'music.amazon.ae', 'music.amazon.ca', 'music.amazon.co.jp', 'music.amazon.co.uk',
+        'music.amazon.co.za', 'music.amazon.com.au', 'music.amazon.com.be', 'music.amazon.com.br', 'music.amazon.com.mx',
+        'music.amazon.com.tr', 'music.amazon.de', 'music.amazon.eg', 'music.amazon.es', 'music.amazon.fr',
+        'music.amazon.ie', 'music.amazon.in', 'music.amazon.it', 'music.amazon.nl', 'music.amazon.pl',
+        'music.amazon.sa', 'music.amazon.se', 'music.amazon.sg',
+    ];
+
     /**
-     * Recognizes a service by the host in a link. Returns null for other sites, and for anything but http and https.
+     * Recognizes a service by the host in a link. Returns null for other sites, and for addresses that are not safe.
      */
     public static function fromUrl(string $url): ?self
     {
-        // Anything else, such as "javascript:", would be unsafe to show as a link.
-        if (preg_match('#^https?://#i', $url) !== 1) {
+        if (! WebAddress::isSafe($url)) {
             return null;
         }
 
@@ -37,7 +47,7 @@ enum Service: string
         return match (true) {
             $host === 'open.spotify.com' => self::Spotify,
             in_array($host, ['music.apple.com', 'itunes.apple.com'], true) => self::AppleMusic,
-            preg_match('/^music\.amazon\.[a-z.]+$/', $host) === 1 => self::AmazonMusic,
+            in_array($host, self::AMAZON_HOSTS, true) => self::AmazonMusic,
             $host === 'music.youtube.com' => self::YouTubeMusic,
             in_array($host, ['youtube.com', 'www.youtube.com', 'youtu.be'], true) => self::YouTube,
             in_array($host, ['deezer.com', 'www.deezer.com'], true) => self::Deezer,

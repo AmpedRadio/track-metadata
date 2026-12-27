@@ -21,6 +21,7 @@ use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 final class TheAudioDbSourceTest extends TestCase
 {
@@ -66,7 +67,14 @@ final class TheAudioDbSourceTest extends TestCase
     public function it_never_reveals_the_key(): void
     {
         $url = 'https://www.theaudiodb.com/api/v1/json/my%20secret/artist-mb.php';
-        $failures = [new ConnectException("Timed out for {$url}", new Request('GET', $url)), new Response(500), new Response(200, [], 'x')];
+        $request = new Request('GET', $url);
+        $failures = [
+            new ConnectException("Timed out for {$url}", $request),
+            new ConnectException('Timed out for ' . rawurldecode($url), $request),
+            new RuntimeException("Not an HTTP client exception, for {$url}"),
+            new Response(500),
+            new Response(200, [], 'x'),
+        ];
 
         foreach ($failures as $failure) {
             try {
@@ -76,6 +84,17 @@ final class TheAudioDbSourceTest extends TestCase
                 self::assertStringNotContainsString('secret', (string) $exception);
             }
         }
+    }
+
+    #[Test]
+    public function it_leaves_out_pictures_with_unsafe_addresses(): void
+    {
+        $http = new FakeHttpClient(['theaudiodb.com' => [['artists' => [[
+            'strArtistThumb' => 'javascript:alert(1)',
+            'strArtistLogo' => 'https://example.com/logo.png',
+        ]]]]]);
+
+        self::assertSame(['https://example.com/logo.png'], array_column($this->source($http)->artistImages('mbid'), 'url'));
     }
 
     #[Test]

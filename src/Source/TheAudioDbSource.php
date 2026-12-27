@@ -50,7 +50,7 @@ final readonly class TheAudioDbSource implements ArtistImageSourceInterface
     public function artistImages(string $artistId): array
     {
         $key = rawurlencode($this->key);
-        $data = $this->client->get(self::URL . "{$key}/artist-mb.php", query: ['i' => $artistId], interval: self::INTERVAL, secret: $key);
+        $data = $this->client->get(self::URL . "{$key}/artist-mb.php", query: ['i' => $artistId], interval: self::INTERVAL, secret: $this->key);
 
         // An unknown artist gives an empty answer. Only a key it does not know gives "not found".
         if ($data === null) {
@@ -61,7 +61,7 @@ final readonly class TheAudioDbSource implements ArtistImageSourceInterface
         $images = [];
 
         foreach (self::IMAGES as $field => $type) {
-            $url = $artist->get($field)->text();
+            $url = $artist->get($field)->url();
 
             if ($url !== null) {
                 $images[] = new ArtistImage(type: $type, url: $url, source: $this->name());

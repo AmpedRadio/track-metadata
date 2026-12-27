@@ -10,9 +10,19 @@ Notable changes to this project are documented here, following [Keep a Changelog
 - Read RF64 and BW64, the kinds of WAV file that can be over 4 GB.
 - Read MusicBrainz recording and album IDs from files, and use them to find the exact recording and edition.
 
+### Security
+
+- Refuse unsupported formats before getID3 reads them. A tiny Windows Media file could use up all memory and end the PHP process. This affects 0.1.0.
+- Limit how much of a file is read into memory at once.
+- Limit the length of names that are split and compared. A very long one could keep PHP busy for minutes.
+- Leave out links and pictures with unsafe addresses, such as `javascript:`, and recognize services more strictly.
+- Keep the TheAudioDB key out of errors from every kind of HTTP client.
+
 ### Fixed
 
 - Search MusicBrainz by name when a file carries another song's ISRC.
+- Repair the names of tags that are not valid UTF-8, so that tags can always be stored as JSON.
+- Report files that make getID3 fail as unreadable, instead of passing on its errors.
 
 ## [0.1.0] - 2026-12-27
 
