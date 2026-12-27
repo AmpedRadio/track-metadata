@@ -38,7 +38,7 @@ final readonly class MusicBrainzSource implements SourceInterface
     {
         if ($query->isrc !== null) {
             $data = $this->client->get(self::URL . "isrc/{$query->isrc}", [
-                'inc' => 'artist-credits+releases+isrcs',
+                'inc' => 'artist-credits+releases+release-groups+isrcs',
                 'fmt' => 'json',
             ], self::INTERVAL);
             $candidates = $this->candidates(new JsonData($data));
@@ -111,6 +111,8 @@ final readonly class MusicBrainzSource implements SourceInterface
 
         $milliseconds = $recording->get('length')->number();
         $releases = $recording->get('releases')->items();
+        $year = $this->year($recording->get('first-release-date'));
+        $album = $this->album($releases);
 
         return new TrackCandidate(
             source: $this->name(),
@@ -118,9 +120,10 @@ final readonly class MusicBrainzSource implements SourceInterface
             artist: $artist,
             title: $title,
             note: $recording->get('disambiguation')->text(),
-            album: $this->album($releases),
+            album: $album?->get('title')->text(),
+            isOriginalAlbum: $album !== null && $this->isOriginal($album, $year),
             duration: $milliseconds === null ? null : $milliseconds / 1000,
-            year: (int) substr($recording->get('first-release-date')->text() ?? '', 0, 4) ?: null,
+            year: $year,
             isrcs: $this->texts($recording->get('isrcs')),
             releaseCount: count($releases),
         );
@@ -145,15 +148,13 @@ final readonly class MusicBrainzSource implements SourceInterface
      *
      * @param list<JsonData> $releases
      */
-    private function album(array $releases): ?string
+    private function album(array $releases): ?JsonData
     {
         $best = null;
         $bestRank = null;
 
         foreach ($releases as $release) {
-            $title = $release->get('title')->text();
-
-            if ($title === null) {
+            if ($release->get('title')->text() === null) {
                 continue;
             }
 
@@ -164,11 +165,30 @@ final readonly class MusicBrainzSource implements SourceInterface
             ];
 
             if ($bestRank === null || $rank < $bestRank) {
-                [$best, $bestRank] = [$title, $rank];
+                [$best, $bestRank] = [$release, $rank];
             }
         }
 
         return $best;
+    }
+
+    /**
+     * Songs often come out as a single the year before their album. A longer gap means a reissue or collection.
+     */
+    private function isOriginal(JsonData $release, ?int $firstYear): bool
+    {
+        $year = $this->year($release->get('date'));
+
+        return $year !== null
+            && $firstYear !== null
+            && $year - $firstYear <= 1
+            && $release->get('release-group', 'primary-type')->text() === 'Album'
+            && $release->get('release-group', 'secondary-types')->items() === [];
+    }
+
+    private function year(JsonData $date): ?int
+    {
+        return (int) substr($date->text() ?? '', 0, 4) ?: null;
     }
 
     /**

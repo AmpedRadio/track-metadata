@@ -43,11 +43,24 @@ final class MusicBrainzSourceTest extends TestCase
         self::assertCount(1, $found);
         self::assertSame('First feat. Second', $found[0]->artist);
         self::assertSame('First Album', $found[0]->album);
+        self::assertTrue($found[0]->isOriginalAlbum);
         self::assertSame('live, 1999: Test Hall', $found[0]->note);
         self::assertSame(180.5, $found[0]->duration);
         self::assertSame(1999, $found[0]->year);
         self::assertSame(['USABC9912345'], $found[0]->isrcs);
         self::assertSame(4, $found[0]->releaseCount);
+    }
+
+    #[Test]
+    public function it_does_not_call_a_much_later_album_the_original(): void
+    {
+        $recording = ['first-release-date' => '1968', 'releases' => [
+            ['title' => 'Reissue', 'date' => '2006', 'release-group' => ['primary-type' => 'Album']],
+        ]] + self::RECORDING;
+        $found = $this->source(new FakeHttpClient(['recording' => [['recordings' => [$recording]]]]))->search(new TrackQuery('First', 'Test Song'));
+
+        self::assertSame('Reissue', $found[0]->album);
+        self::assertFalse($found[0]->isOriginalAlbum);
     }
 
     #[Test]

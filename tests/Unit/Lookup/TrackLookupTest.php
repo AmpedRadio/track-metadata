@@ -143,6 +143,34 @@ final class TrackLookupTest extends TestCase
     }
 
     #[Test]
+    public function it_prefers_the_original_album_and_its_artwork(): void
+    {
+        $song = static fn(int $id, string $album): array => [
+            'trackId' => $id, 'artistName' => 'Santana', 'trackName' => 'Smooth', 'collectionName' => $album,
+            'releaseDate' => '2007-01-01', 'artworkUrl100' => "https://example.com/{$id}.jpg",
+        ];
+        $responses = [
+            'itunes' => [['results' => [$song(1, 'Ultimate Santana'), $song(2, 'Supernatural (Legacy Edition)')]]],
+            'recording/x' => [[]],
+            'recording?' => [['recordings' => [[
+                'id' => 'x', 'title' => 'Smooth', 'artist-credit' => [['name' => 'Santana']], 'first-release-date' => '1999-06-15',
+                'releases' => [['title' => 'Supernatural', 'date' => '1999-06-15', 'release-group' => ['primary-type' => 'Album']]],
+            ]]]],
+        ];
+
+        $profiler = $this->profiler(new FakeHttpClient($responses));
+        $result = $profiler->lookUp($profiler->fromText('Santana', 'Smooth'));
+        self::assertSame('Supernatural', $result->track->album);
+        self::assertSame(1999, $result->track->year);
+        self::assertSame('https://example.com/2.jpg', $result->artwork[0]->url);
+
+        $profiler = $this->profiler(new FakeHttpClient($responses));
+        $result = $profiler->lookUp($profiler->fromText('Santana', 'Smooth', 'Ultimate Santana'));
+        self::assertSame('Ultimate Santana', $result->track->album);
+        self::assertSame('https://example.com/1.jpg', $result->artwork[0]->url);
+    }
+
+    #[Test]
     public function it_accepts_a_custom_source(): void
     {
         $source = new class implements SourceInterface {

@@ -61,16 +61,22 @@ final readonly class TrackLookup
         $matches = [];
         $candidates = [];
         $problems = [];
+        $rankings = [];
 
-        foreach ($this->sources as $source) {
+        foreach ($this->sources as $index => $source) {
             try {
-                $ranked = $this->rank($query, $source->search($query));
+                $rankings[$index] = $this->rank($query, $source->search($query));
             } catch (SourceUnavailableException $exception) {
                 $problems[$source->name()] = $exception->getMessage();
-
-                continue;
             }
+        }
 
+        $original = $this->originalRelease($rankings);
+        $album = $track->album ?? $original?->album;
+
+        foreach ($rankings as $index => $ranked) {
+            $source = $this->sources[$index];
+            $ranked = $this->preferAlbum($ranked, $album);
             array_push($candidates, ...array_slice($ranked, 0, self::CANDIDATES_PER_SOURCE));
 
             if ($ranked === [] || $ranked[0]->confidence < $this->config->minimumConfidence) {
@@ -89,7 +95,7 @@ final readonly class TrackLookup
         $found = array_map(static fn(TrackMatch $match): TrackCandidate => $match->candidate, $matches);
 
         return new LookupResult(
-            track: $this->improve($track, $found),
+            track: $this->improve($track, $found, $original),
             original: $track,
             country: $country,
             confidence: max([0.0, ...array_map(static fn(TrackMatch $match): float => $match->confidence, $matches)]),
@@ -120,17 +126,52 @@ final readonly class TrackLookup
     }
 
     /**
+     * The best match that is known to come from the album the song first appeared on.
+     *
+     * @param array<int, list<TrackMatch>> $rankings
+     */
+    private function originalRelease(array $rankings): ?TrackCandidate
+    {
+        foreach ($rankings as $ranked) {
+            $best = $ranked[0] ?? null;
+
+            if ($best !== null && $best->confidence >= $this->config->minimumConfidence && $best->candidate->isOriginalAlbum) {
+                return $best->candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Among equally good matches, puts the ones from the given album first.
+     *
+     * @param list<TrackMatch> $ranked
+     *
+     * @return list<TrackMatch>
+     */
+    private function preferAlbum(array $ranked, ?string $album): array
+    {
+        if ($album !== null) {
+            usort($ranked, fn(TrackMatch $a, TrackMatch $b): int => [$b->confidence, $this->scorer->albumFit($album, $b->candidate->album)]
+                <=> [$a->confidence, $this->scorer->albumFit($album, $a->candidate->album)]);
+        }
+
+        return $ranked;
+    }
+
+    /**
      * Online names replace the track's own. Other details only fill gaps, since they can belong to another release.
      *
      * @param list<TrackCandidate> $found
      */
-    private function improve(TrackProfile $track, array $found): TrackProfile
+    private function improve(TrackProfile $track, array $found, ?TrackCandidate $original): TrackProfile
     {
         if ($found === []) {
             return $track;
         }
 
-        $album = $track->album;
+        $album = $track->album ?? $original?->album;
 
         foreach ($found as $candidate) {
             if ($candidate->album !== null && ($album === null || $this->scorer->areSimilar($album, $candidate->album))) {
@@ -140,7 +181,7 @@ final readonly class TrackLookup
             }
         }
 
-        [$isrc, $genre, $year] = [$track->isrc, $track->genre, $track->year];
+        [$isrc, $genre, $year] = [$track->isrc, $track->genre, $track->year ?? $original?->year];
 
         foreach ($found as $candidate) {
             $isrc ??= $candidate->isrcs[0] ?? null;

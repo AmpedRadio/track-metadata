@@ -48,6 +48,8 @@ $result->candidates; // Other possible matches, with their confidence
 $result->problems;   // Sources that could not answer, and why
 ```
 
+When a track has no album, the album it first came out on is preferred over collections, and artwork is chosen to match.
+
 Links and artwork are only returned for matches at or above `minimumConfidence`. Files marked as not a song are skipped unless you pass `evenIfNotSong: true`. Use `country: 'GB'` to search another country's store for one lookup.
 
 | Source | Good for | Needs a key | Terms to know |

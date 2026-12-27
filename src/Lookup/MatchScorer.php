@@ -54,6 +54,30 @@ final readonly class MatchScorer
         return $this->similarity($first, $second) >= self::SIMILAR;
     }
 
+    /**
+     * Ignores edition names, so "Supernatural (Legacy Edition)" is the same album as "Supernatural".
+     */
+    public function isSameAlbum(string $first, string $second): bool
+    {
+        return $this->areSimilar($first, $second)
+            || $this->areSimilar($this->withoutBrackets($first), $this->withoutBrackets($second));
+    }
+
+    /**
+     * How well an album fits: 0 for another album, and up to 2 for exactly the same name.
+     */
+    public function albumFit(string $wanted, ?string $found): float
+    {
+        return $found !== null && $this->isSameAlbum($wanted, $found) ? 1.0 + $this->similarity($wanted, $found) : 0.0;
+    }
+
+    private function withoutBrackets(string $text): string
+    {
+        $short = trim(preg_replace('/\s*[(\[][^)\]]*[)\]]/u', '', $text) ?? $text);
+
+        return $short === '' ? $text : $short;
+    }
+
     private function artistSimilarity(TrackQuery $query, TrackCandidate $candidate): float
     {
         $everyone = implode(' ', [$query->artist, ...$query->featuredArtists]);
@@ -104,7 +128,7 @@ final readonly class MatchScorer
 
     private function albumFactor(?string $wanted, ?string $found): float
     {
-        return $wanted === null || $found === null || $this->areSimilar($wanted, $found) ? 1.0 : 0.97;
+        return $wanted === null || $found === null || $this->isSameAlbum($wanted, $found) ? 1.0 : 0.97;
     }
 
     private function similarity(string $first, string $second): float
