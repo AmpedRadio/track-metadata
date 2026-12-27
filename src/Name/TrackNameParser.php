@@ -9,12 +9,18 @@ namespace Mavrck\MusicianProfiler\Name;
  */
 final readonly class TrackNameParser
 {
-    private const string FEATURED_IN_BRACKETS = '/\s*[(\[]\s*(?:feat\.?|ft\.?|featuring)\s+([^)\]]+)[)\]]/iu';
+    private const string FEATURED_IN_BRACKETS = '/\s*[(\[]\s*(?:(?:feat\.?|ft\.?|featuring)\s+|[fw]\/\s*)([^)\]]+)[)\]]/iu';
 
     /** "ft" needs its dot here, so that "Six Ft Under" is left alone. */
-    private const string FEATURED_AT_END = '/\s+(?:feat\.?|ft\.|featuring)\s+([^(\[]+?)(?=\s*[(\[]|\s+-\s|$)/iu';
+    private const string FEATURED_AT_END = '/\s+(?:(?:feat\.?|ft\.|featuring)\s+|[fw]\/\s*)([^(\[]+?)(?=\s*[(\[]|\s+-\s|$)/iu';
 
     private const string BRACKETED = '/\s*[(\[]([^()\[\]]+)[)\]]/u';
+
+    /** Such as "(from the Netflix Film ...)" or "[From "Frozen"]". */
+    private const string FROM_A_FILM = '/\s*[(\[]\s*(?:music )?from (?:["“\'‘]|[^()\[\]]*\b(?:film|movie|motion picture|soundtrack|series|musical|netflix)\b)[^()\[\]]*[)\]]/iu';
+
+    /** How some stations add a song's year, such as "(88)". */
+    private const string SHORT_YEAR = '/(?<=\S)\s*\(\d{2}\)$/u';
 
     private const string DASH_SUFFIX = '/^(.+)\s+-\s+(.+?)$/u';
 
@@ -29,6 +35,7 @@ final readonly class TrackNameParser
     {
         $original = $this->tidy($text);
         [$name, $featured] = $this->takeFeaturedArtists($original);
+        $name = preg_replace([self::FROM_A_FILM, self::SHORT_YEAR], '', $name) ?? $name;
         $versions = [];
 
         $stripped = preg_replace_callback(self::BRACKETED, static function (array $match) use (&$versions): string {
@@ -61,6 +68,16 @@ final readonly class TrackNameParser
         return $stripped === ''
             ? new ParsedName($original)
             : new ParsedName($stripped, $featured, $versions);
+    }
+
+    /**
+     * The separate names in a credit, such as "Prince" and "The Revolution" in "Prince & The Revolution".
+     *
+     * @return list<string>
+     */
+    public function creditedNames(string $credit): array
+    {
+        return preg_split('/\s*[,;]\s*|\s+(?:&|\+|and|with)\s+/iu', $credit) ?: [$credit];
     }
 
     /**

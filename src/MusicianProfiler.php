@@ -32,6 +32,7 @@ use Mavrck\MusicianProfiler\Download\UrlPolicy;
 use Mavrck\MusicianProfiler\Exception\DownloadFailedException;
 use Mavrck\MusicianProfiler\Exception\UrlNotAllowedException;
 use Mavrck\MusicianProfiler\Content\ContentClassifier;
+use Mavrck\MusicianProfiler\Content\ContentType;
 use Mavrck\MusicianProfiler\Exception\UnreadableFileException;
 use Mavrck\MusicianProfiler\Exception\UnsupportedFormatException;
 use Mavrck\MusicianProfiler\Name\FilenameParser;
@@ -81,6 +82,9 @@ final readonly class MusicianProfiler
         [$artist, $title] = $this->fillGaps($tags->artist(), $tags->title(), $originalFilename ?? $path);
         [$trackNumber, $trackTotal] = $tags->trackPosition();
 
+        $classifier = new ContentClassifier($this->config);
+        $classification = $classifier->classify($file);
+
         return $this->profiles->create(
             artist: $artist,
             title: $title,
@@ -92,7 +96,8 @@ final readonly class MusicianProfiler
                 'year' => $tags->year(),
                 'trackNumber' => $trackNumber,
                 'trackTotal' => $trackTotal,
-                'classification' => new ContentClassifier($this->config)->classify($file),
+                'duration' => $file->duration,
+                'classification' => $classification->type === ContentType::Unknown ? $classifier->classifyText($artist, $title) : $classification,
                 'file' => $file,
             ],
         );
@@ -127,13 +132,31 @@ final readonly class MusicianProfiler
         }
     }
 
-    public function fromText(string $artist, string $title, ?string $album = null): TrackProfile
-    {
+    /**
+     * Pass whatever else is known. The duration and ISRC help to find the right recording.
+     *
+     * @param float|null $duration In seconds.
+     */
+    public function fromText(
+        string $artist,
+        string $title,
+        ?string $album = null,
+        ?float $duration = null,
+        ?int $year = null,
+        ?string $label = null,
+        ?string $isrc = null,
+    ): TrackProfile {
         if ($this->names->tidy($artist) === '' || $this->names->tidy($title) === '') {
             throw new InvalidArgumentException('Both an artist and a title are required.');
         }
 
-        return $this->profiles->create($artist, $title, $album);
+        return $this->profiles->create($artist, $title, $album, [
+            'duration' => $duration > 0 ? $duration : null,
+            'year' => $year,
+            'label' => $label,
+            'isrc' => $isrc,
+            'classification' => new ContentClassifier($this->config)->classifyText($artist, $title),
+        ]);
     }
 
     /**
@@ -147,7 +170,9 @@ final readonly class MusicianProfiler
 
         $parts = $this->names->split($text);
 
-        return $this->profiles->create($parts['artist'], $parts['title'], null);
+        return $this->profiles->create($parts['artist'], $parts['title'], null, [
+            'classification' => new ContentClassifier($this->config)->classifyText($parts['artist'], $parts['title']),
+        ]);
     }
 
     /**

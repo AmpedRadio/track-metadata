@@ -96,10 +96,8 @@ final readonly class MatchScorer
      */
     private function isCreditedIn(string $artist, string $credit): bool
     {
-        $names = preg_split('/\s*[,;]\s*|\s+(?:&|\+|and|with)\s+/iu', $credit) ?: [];
-
         // Similar is not enough here, or "Prince" would match "Princess & Friends".
-        return in_array($this->simplify($artist), array_map($this->simplify(...), $names), true);
+        return in_array($this->simplify($artist), array_map($this->simplify(...), $this->names->creditedNames($credit)), true);
     }
 
     /**

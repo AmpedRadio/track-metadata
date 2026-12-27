@@ -161,6 +161,26 @@ final class MusicianProfilerTest extends TestCase
     }
 
     #[Test]
+    public function it_keeps_details_that_are_known_with_the_text(): void
+    {
+        $track = new MusicianProfiler()->fromText('A', 'B', duration: 181.0, year: 1967, label: 'Elastic Cat', isrc: 'USABC9912345');
+
+        self::assertSame([181.0, 1967, 'Elastic Cat', 'USABC9912345'], [$track->duration, $track->year, $track->label, $track->isrc]);
+        self::assertNull(new MusicianProfiler()->fromText('A', 'B', duration: 0.0)->duration);
+    }
+
+    #[Test]
+    public function it_recognises_station_ids_in_text(): void
+    {
+        $profiler = new MusicianProfiler();
+
+        self::assertSame(ContentType::NotSong, $profiler->fromString('Radio Artifact - Scott basic Station ID')->classification->type);
+        self::assertSame(ContentType::NotSong, $profiler->fromString('LEGAL ID 2')->classification->type);
+        self::assertSame(ContentType::Unknown, $profiler->fromString('Bobby Helms - Jingle Bell Rock')->classification->type);
+        self::assertSame(ContentType::Unknown, $profiler->fromText('Pop Station', 'Ideal')->classification->type);
+    }
+
+    #[Test]
     public function it_profiles_text(): void
     {
         $track = new MusicianProfiler()->fromText('Santana', 'Smooth (feat. Rob Thomas) [Radio Edit]', ' Supernatural ');

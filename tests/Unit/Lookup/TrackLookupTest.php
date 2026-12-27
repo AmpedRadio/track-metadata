@@ -278,6 +278,42 @@ final class TrackLookupTest extends TestCase
     }
 
     #[Test]
+    public function it_does_not_repeat_a_featured_artist_who_is_credited_already(): void
+    {
+        $http = new FakeHttpClient(['itunes' => [['results' => [['trackId' => 1, 'artistName' => 'Charli xcx & John Cale', 'trackName' => 'House']]]]]);
+        $profiler = new MusicianProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http);
+        $track = $profiler->lookUp($profiler->fromText('Charli XCX', 'House (feat. John Cale)'))->track;
+
+        self::assertSame('Charli xcx & John Cale', $track->displayArtist);
+        self::assertSame([], $track->featuredArtists);
+    }
+
+    #[Test]
+    public function it_adds_the_record_label_only_when_asked_and_needed(): void
+    {
+        $search = ['recordings' => [[
+            'id' => 'main', 'title' => 'Halo', 'artist-credit' => [['name' => 'Beyoncé']],
+            'releases' => [['id' => 'edition', 'title' => 'I Am', 'release-group' => ['id' => 'group']]],
+        ]]];
+
+        foreach ([[false, null, null, 2], [true, 'Own', 'Own', 2], [true, null, 'Columbia', 3]] as [$include, $known, $expected, $requests]) {
+            $http = new FakeHttpClient([
+                'recording/main' => [[]],
+                'recording?' => [$search],
+                'release/edition' => [['label-info' => [['label' => ['name' => 'Columbia']]]]],
+            ]);
+            $source = new MusicBrainzSource(new JsonClient($http, 'test', 0, new FakeTimer()));
+            $profiler = new MusicianProfiler(new ProfilerConfig(sources: [$source], includeLabel: $include), cache: new ArrayCache());
+            $track = $profiler->fromText('Beyonce', 'Halo', label: $known);
+
+            $labels = [$profiler->lookUp($track)->track->label, $profiler->lookUp($track)->track->label];
+
+            self::assertSame([$expected, $expected], $labels);
+            self::assertCount($requests, $http->requests);
+        }
+    }
+
+    #[Test]
     public function it_accepts_a_custom_source(): void
     {
         $source = new class implements SourceInterface {

@@ -11,7 +11,7 @@ use Mavrck\MusicianProfiler\Link\ServiceLink;
 use Mavrck\MusicianProfiler\Lookup\MatchScorer;
 use Mavrck\MusicianProfiler\Name\VersionType;
 
-final readonly class MusicBrainzSource implements SourceInterface
+final readonly class MusicBrainzSource implements SourceInterface, LabelSourceInterface
 {
     private const string URL = 'https://musicbrainz.org/ws/2/';
 
@@ -39,26 +39,26 @@ final readonly class MusicBrainzSource implements SourceInterface
     public function search(TrackQuery $query): array
     {
         if ($query->isrc !== null) {
-            $candidates = $this->find("isrc:{$query->isrc}", $query->album);
+            $candidates = $this->find("isrc:{$query->isrc}", $query);
 
             if ($candidates !== []) {
                 return $candidates;
             }
         }
 
-        return $this->find($this->searchText($query), $query->album);
+        return $this->find($this->searchText($query), $query);
     }
 
     /**
      * @return list<TrackCandidate>
      */
-    private function find(string $searchText, ?string $wantedAlbum): array
+    private function find(string $searchText, TrackQuery $query): array
     {
         return $this->candidates(new JsonData($this->client->get(self::URL . 'recording', [
             'query' => $searchText,
             'limit' => 100,
             'fmt' => 'json',
-        ], self::INTERVAL)), $wantedAlbum);
+        ], self::INTERVAL)), $query);
     }
 
     public function complete(TrackCandidate $candidate): TrackCandidate
@@ -72,6 +72,22 @@ final readonly class MusicBrainzSource implements SourceInterface
             isrcs: $this->texts($data->get('isrcs')) ?: $candidate->isrcs,
             links: $this->links($data->get('relations')),
         );
+    }
+
+    public function label(string $releaseId): ?string
+    {
+        $data = new JsonData($this->client->get(self::URL . "release/{$releaseId}", ['inc' => 'labels', 'fmt' => 'json'], self::INTERVAL));
+
+        foreach ($data->get('label-info')->items() as $item) {
+            $name = $item->get('label', 'name')->text();
+
+            // MusicBrainz lists self-released albums under this name.
+            if ($name !== null && $name !== '[no label]') {
+                return $name;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -96,15 +112,15 @@ final readonly class MusicBrainzSource implements SourceInterface
     /**
      * @return list<TrackCandidate>
      */
-    private function candidates(JsonData $data, ?string $wantedAlbum): array
+    private function candidates(JsonData $data, TrackQuery $query): array
     {
         return array_values(array_filter(array_map(
-            fn(JsonData $recording): ?TrackCandidate => $this->candidate($recording, $wantedAlbum),
+            fn(JsonData $recording): ?TrackCandidate => $this->candidate($recording, $query),
             $data->get('recordings')->items(),
         )));
     }
 
-    private function candidate(JsonData $recording, ?string $wantedAlbum): ?TrackCandidate
+    private function candidate(JsonData $recording, TrackQuery $query): ?TrackCandidate
     {
         $id = $recording->get('id')->text();
         $title = $recording->get('title')->text();
@@ -124,8 +140,8 @@ final readonly class MusicBrainzSource implements SourceInterface
         $year = $this->year($recording->get('first-release-date'));
         $album = $this->album($releases);
 
-        $pictured = $wantedAlbum === null ? $album : array_find($releases, fn(JsonData $release): bool => $this->scorer->isSameAlbum(
-            $wantedAlbum,
+        $pictured = $query->album === null ? $album : array_find($releases, fn(JsonData $release): bool => $this->scorer->isSameAlbum(
+            $query->album,
             $release->get('title')->text() ?? '',
         ));
 
@@ -138,6 +154,7 @@ final readonly class MusicBrainzSource implements SourceInterface
             album: $album?->get('title')->text(),
             isOriginalAlbum: $album !== null && $this->isOriginal($album, $year),
             releaseGroupId: $pictured?->get('release-group', 'id')->text(),
+            releaseId: $pictured === null ? null : $this->edition($pictured, $releases, $query->country)->get('id')->text(),
             artistId: $credits[0]->get('artist', 'id')->text(),
             duration: $milliseconds === null ? null : $milliseconds / 1000,
             year: $year,
@@ -187,6 +204,24 @@ final readonly class MusicBrainzSource implements SourceInterface
         }
 
         return $best;
+    }
+
+    /**
+     * The same album as sold in the given country, since labels differ by country. Otherwise the album as it is.
+     *
+     * @param list<JsonData> $releases
+     */
+    private function edition(JsonData $album, array $releases, string $country): JsonData
+    {
+        $group = $album->get('release-group', 'id')->text();
+        $editions = $group === null ? [] : array_filter(
+            $releases,
+            static fn(JsonData $release): bool => $release->get('release-group', 'id')->text() === $group
+                && $release->get('country')->text() === $country,
+        );
+        usort($editions, static fn(JsonData $a, JsonData $b): int => ($a->get('date')->text() ?? '9999') <=> ($b->get('date')->text() ?? '9999'));
+
+        return $editions[0] ?? $album;
     }
 
     /**

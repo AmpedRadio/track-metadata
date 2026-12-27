@@ -19,6 +19,7 @@ $profiler = new MusicianProfiler();
 $track = $profiler->fromFile('/music/song.wav');
 $track = $profiler->fromFile('/tmp/upload-8f3a', originalFilename: 'Santana - Smooth.mp3');
 $track = $profiler->fromText('Santana', 'Smooth (feat. Rob Thomas) [Remastered]');
+$track = $profiler->fromText('Santana', 'Smooth', album: 'Supernatural', duration: 294, year: 1999, label: 'Arista');
 $track = $profiler->fromString('Santana - Smooth');
 
 $track->displayArtist;   // "Santana feat. Rob Thomas"
@@ -29,6 +30,8 @@ $track->originalTitle;   // The title before cleanup
 $track->classification;  // Song, not a song or unknown, and why
 $track->file;            // Format, duration and every original tag
 ```
+
+Text that mentions a station ID is marked as not a song. Change `notSongPhrases` to add your own phrases.
 
 The display values are suggestions. The separate parts and the original values are always returned, so you can make your own choices.
 
@@ -69,6 +72,8 @@ $result->problems;   // Sources that could not answer, and why
 
 When a track has no album, the album it first came out on is preferred over collections, and artwork is chosen to match.
 
+Set `includeLabel` to `true` to look up the record label as well. It is off by default because it takes one more MusicBrainz request per song. The label is the one for your country's edition when it is known.
+
 Links and artwork are only returned for matches at or above `minimumConfidence`. Files marked as not a song are skipped unless you pass `evenIfNotSong: true`. Use `country: 'GB'` to search another country's store for one lookup.
 
 | Source | Good for | Needs a key | Terms to know |
@@ -108,6 +113,7 @@ $profiler = new MusicianProfiler(new ProfilerConfig(
     notSongCategories: [...ProfilerConfig::DEFAULT_NOT_SONG_CATEGORIES, 'imaging'],
     includeEmbeddedArtwork: true,
     sources: [SourceType::MusicBrainz, SourceType::CoverArtArchive, SourceType::Itunes],
+    includeLabel: true,
     country: 'CA',
     minimumConfidence: 0.9,
     maxWait: 5.0,
