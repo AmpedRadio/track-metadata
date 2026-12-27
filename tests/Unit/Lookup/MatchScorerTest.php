@@ -54,6 +54,26 @@ final class MatchScorerTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['Prince', 'Prince & The Revolution'])]
+    #[TestWith(['Tom Petty', 'Tom Petty and the Heartbreakers'])]
+    #[TestWith(['Beyonce', 'Lady Gaga, Beyoncé'])]
+    #[TestWith(['The Revolution', 'Prince & The Revolution'])]
+    public function it_accepts_an_artist_named_in_a_longer_credit(string $artist, string $credit): void
+    {
+        self::assertSame(1.0, $this->score(new TrackQuery($artist, 'Song'), $credit, 'Song'));
+    }
+
+    #[Test]
+    #[TestWith(['Prince', 'Prince Royce'])]
+    #[TestWith(['Prince', 'Princess & Friends'])]
+    #[TestWith(['Prince', 'Smooth Jazz All Stars Play Prince'])]
+    #[TestWith(['Band', 'Sandy and Andy'])]
+    public function it_does_not_accept_part_of_another_name(string $artist, string $credit): void
+    {
+        self::assertLessThan(0.8, $this->score(new TrackQuery($artist, 'Song'), $credit, 'Song'));
+    }
+
+    #[Test]
     public function it_prefers_a_closer_duration_and_album(): void
     {
         $query = new TrackQuery('A', 'B', album: 'Right Album', duration: 200.0);

@@ -17,3 +17,4 @@ Notable changes to this project are documented here, following [Keep a Changelog
 - Read files from URLs on allowed hosts, with limits on size and time.
 - Add album covers from the Cover Art Archive.
 - Add artist photos, logos and backgrounds from TheAudioDB, when given a key.
+- Match an artist named in a longer credit, such as Prince in "Prince & The Revolution".
