@@ -13,6 +13,8 @@ use Mavrck\MusicianProfiler\Lookup\TrackLookup;
 use Mavrck\MusicianProfiler\Lookup\LookupResult;
 use Mavrck\MusicianProfiler\Http\JsonClient;
 use Psr\Http\Client\ClientInterface;
+use Psr\SimpleCache\CacheInterface;
+use Mavrck\MusicianProfiler\Source\CachedSource;
 use GuzzleHttp\Client;
 use Mavrck\MusicianProfiler\Audio\AudioFileReaderInterface;
 use Mavrck\MusicianProfiler\Audio\GetId3AudioFileReader;
@@ -38,11 +40,12 @@ final readonly class MusicianProfiler
         private ProfilerConfig $config = new ProfilerConfig(),
         private AudioFileReaderInterface $reader = new GetId3AudioFileReader(),
         ?ClientInterface $httpClient = null,
+        ?CacheInterface $cache = null,
     ) {
         $this->names = new TrackNameParser();
         $this->filenames = new FilenameParser($this->names);
         $this->profiles = new TrackProfileFactory($config, $this->names);
-        $this->lookup = new TrackLookup($config, $this->sources($httpClient), $this->profiles);
+        $this->lookup = new TrackLookup($config, $this->sources($httpClient, $cache), $this->profiles);
     }
 
     /**
@@ -143,7 +146,7 @@ final readonly class MusicianProfiler
     /**
      * @return list<SourceInterface>
      */
-    private function sources(?ClientInterface $httpClient): array
+    private function sources(?ClientInterface $httpClient, ?CacheInterface $cache): array
     {
         $client = new JsonClient(
             $httpClient ?? new Client(['timeout' => 10, 'connect_timeout' => 5]),
@@ -151,10 +154,15 @@ final readonly class MusicianProfiler
             $this->config->maxWait,
         );
 
-        return array_map(static fn(SourceType|SourceInterface $source): SourceInterface => match ($source) {
+        $sources = array_map(static fn(SourceType|SourceInterface $source): SourceInterface => match ($source) {
             SourceType::Itunes => new ItunesSource($client),
             SourceType::MusicBrainz => new MusicBrainzSource($client),
             default => $source,
         }, $this->config->sources);
+
+        return $cache === null ? $sources : array_map(
+            fn(SourceInterface $source): SourceInterface => new CachedSource($source, $cache, $this->config->cacheTtl),
+            $sources,
+        );
     }
 }

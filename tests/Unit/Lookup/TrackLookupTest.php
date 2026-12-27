@@ -17,6 +17,7 @@ use Mavrck\MusicianProfiler\Source\SourceInterface;
 use Mavrck\MusicianProfiler\Source\SourceType;
 use Mavrck\MusicianProfiler\Source\TrackCandidate;
 use Mavrck\MusicianProfiler\Source\TrackQuery;
+use Mavrck\MusicianProfiler\Tests\ArrayCache;
 use Mavrck\MusicianProfiler\Tests\FakeHttpClient;
 use Mavrck\MusicianProfiler\Tests\FakeTimer;
 use Mavrck\MusicianProfiler\TrackProfile;
@@ -168,6 +169,17 @@ final class TrackLookupTest extends TestCase
         $result = $profiler->lookUp($profiler->fromText('Santana', 'Smooth', 'Ultimate Santana'));
         self::assertSame('Ultimate Santana', $result->track->album);
         self::assertSame('https://example.com/1.jpg', $result->artwork[0]->url);
+    }
+
+    #[Test]
+    public function it_needs_no_requests_for_a_song_in_the_cache(): void
+    {
+        $http = new FakeHttpClient(['itunes' => [self::ITUNES]]);
+        $profiler = new MusicianProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http, cache: new ArrayCache());
+        $track = $profiler->fromText('Beyonce', 'Halo');
+
+        self::assertEquals($profiler->lookUp($track), $profiler->lookUp($track));
+        self::assertCount(1, $http->requests);
     }
 
     #[Test]

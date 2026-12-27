@@ -56,6 +56,7 @@ final readonly class ProfilerConfig
      * @param string $country Two-letter code of the store to search.
      * @param float $minimumConfidence How sure a match must be, from 0 to 1, before it is used.
      * @param float $maxWait The most seconds to wait for a busy source, per request.
+     * @param int $cacheTtl How many seconds to remember answers, when a cache is used. Empty answers last a day at most.
      * @param string $userAgent Name your app and a way to reach you. MusicBrainz asks for this.
      */
     public function __construct(
@@ -68,6 +69,7 @@ final readonly class ProfilerConfig
         public string $country = 'US',
         public float $minimumConfidence = 0.8,
         public float $maxWait = 10.0,
+        public int $cacheTtl = 604_800,
         public string $userAgent = 'musician-profiler',
     ) {}
 }

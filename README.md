@@ -61,6 +61,16 @@ You are responsible for following each service's terms. Set `userAgent` to your 
 
 A busy source is retried for up to `maxWait` seconds per request, so a lookup can take a while. Run it in the background when someone is waiting. Calls are paced within one PHP process only.
 
+### Caching
+
+Pass any PSR-16 cache to remember what the sources answered. A repeated song then needs no requests at all.
+
+```php
+$profiler = new MusicianProfiler(cache: $cache);
+```
+
+Answers are kept for a week, or whatever `cacheTtl` says. A song that was not found is tried again after a day at most, and failures are never kept. Some services limit how long you may store their data, so check their terms.
+
 ### Configuration
 
 Pass a `ProfilerConfig` to change one or more settings. Anything you leave out keeps its default.
@@ -80,6 +90,7 @@ $profiler = new MusicianProfiler(new ProfilerConfig(
     country: 'CA',
     minimumConfidence: 0.9,
     maxWait: 5.0,
+    cacheTtl: 86_400,
     userAgent: 'MyStation/1.0 (web@example.com)',
 ));
 ```
