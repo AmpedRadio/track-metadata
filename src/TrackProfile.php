@@ -12,6 +12,14 @@ use NoDiscard;
 
 /**
  * A track split into its parts, with a suggested way to display it.
+ *
+ * It holds the same track in three forms, so that you decide what to show:
+ *
+ * - The parts: `artist`, `title`, `featuredArtists` and `versions`, each without the others.
+ * - The suggestion: `displayArtist` and `displayTitle`, put together the way ProfilerConfig asks for.
+ * - The original: `originalArtist` and `originalTitle` before any cleanup, and `file` with every tag.
+ *
+ * A value is null when it is not known. Profiles never change. A lookup returns a new one instead.
  */
 final readonly class TrackProfile
 {
@@ -44,6 +52,9 @@ final readonly class TrackProfile
         public ?AudioFile $file = null,
     ) {}
 
+    /**
+     * Returns a copy with another record label. The profile itself does not change.
+     */
     #[NoDiscard]
     public function withLabel(string $label): self
     {

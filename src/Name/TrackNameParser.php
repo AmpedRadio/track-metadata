@@ -6,6 +6,15 @@ namespace AmpedRadio\TrackMetadata\Name;
 
 /**
  * Splits artist and title text into the name itself and the extras around it.
+ *
+ * It understands the common ways of writing these, including the short forms radio stations use:
+ *
+ * - Featured artists: "feat. Name", "(ft. Name)", "f/Name" and "(w/Name)".
+ * - Versions: "(Live)", "[Radio Edit]" and "- 2011 Remaster". VersionType lists the kinds.
+ * - Extras that are left out: "(from the film ...)" and a two-digit year, such as "(88)".
+ *
+ * Brackets with any other text are kept, because they are often part of the title. Main artists joined by
+ * "&" or "and" are not split, because that is often one act, such as "Simon & Garfunkel".
  */
 final readonly class TrackNameParser
 {
@@ -28,6 +37,9 @@ final readonly class TrackNameParser
         private TextDecoder $decoder = new TextDecoder(),
     ) {}
 
+    /**
+     * Separates featured artists, and turns "Beatles, The" into "The Beatles".
+     */
     public function artist(string $text): ParsedName
     {
         [$name, $featured] = $this->takeFeaturedArtists($this->tidy($text));
@@ -35,6 +47,9 @@ final readonly class TrackNameParser
         return new ParsedName($this->moveArticleToFront($name), $featured);
     }
 
+    /**
+     * Separates featured artists and version labels, and leaves out film notes and short years.
+     */
     public function title(string $text): ParsedName
     {
         $original = $this->tidy($text);
@@ -98,6 +113,9 @@ final readonly class TrackNameParser
             : new ArtistTitle(artist: null, title: $text);
     }
 
+    /**
+     * Fixes the encoding, and removes extra spaces and invisible null characters.
+     */
     public function tidy(string $text): string
     {
         $text = $this->decoder->decode($text);

@@ -9,6 +9,17 @@ use AmpedRadio\TrackMetadata\Link\ArtworkLink;
 use AmpedRadio\TrackMetadata\Link\ServiceLink;
 use AmpedRadio\TrackMetadata\TrackProfile;
 
+/**
+ * What an online lookup found.
+ *
+ * There is always a result, even when nothing matched or a source was down, and `track` is always safe to
+ * show. To tell what happened:
+ *
+ * - `matches` is empty when no suggestion was good enough. `track` is then the same as `original`.
+ * - `problems` lists the sources that could not answer, so trying again later may find more.
+ * - `skipped` is true when the track is not a song, and nothing was looked up.
+ * - `candidates` holds the suggestions, including rejected ones, for when a person should choose.
+ */
 final readonly class LookupResult
 {
     /**

@@ -6,6 +6,12 @@ namespace AmpedRadio\TrackMetadata\Source;
 
 use AmpedRadio\TrackMetadata\Name\VersionType;
 
+/**
+ * What a source is asked to find.
+ *
+ * The names are already cleaned, with featured artists and version labels kept apart, because extra words make
+ * most searches fail. A source can use the other details to narrow its search, or ignore them.
+ */
 final readonly class TrackQuery
 {
     /**

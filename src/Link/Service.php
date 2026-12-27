@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace AmpedRadio\TrackMetadata\Link;
 
 /**
- * The order is the suggested order for showing links.
+ * The music services that a track can be linked to.
+ *
+ * The order of the cases is the suggested order for showing links, and lookup results use it.
  */
 enum Service: string
 {
@@ -20,6 +22,9 @@ enum Service: string
     case SoundCloud = 'soundcloud';
     case Qobuz = 'qobuz';
 
+    /**
+     * Recognizes a service by the host in a link. Returns null for other sites, and for anything but http and https.
+     */
     public static function fromUrl(string $url): ?self
     {
         // Anything else, such as "javascript:", would be unsafe to show as a link.

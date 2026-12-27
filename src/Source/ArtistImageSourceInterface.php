@@ -9,6 +9,9 @@ use AmpedRadio\TrackMetadata\Link\ArtistImage;
 
 /**
  * A source that cannot search, but has pictures of artists that another source found.
+ *
+ * It is asked about one artist after a match, and needs a source that supplies MusicBrainz artist IDs, such
+ * as MusicBrainzSource. Add your own through the `sources` setting.
  */
 interface ArtistImageSourceInterface
 {

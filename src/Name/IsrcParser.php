@@ -6,6 +6,9 @@ namespace AmpedRadio\TrackMetadata\Name;
 
 /**
  * Reads the code that identifies a recording, such as "USRC17607839".
+ *
+ * An ISRC has 12 characters: two letters, three letters or digits, and seven digits. Files and stations often
+ * write it with dashes, or put something else in the field, so it is cleaned and checked before it is used.
  */
 final readonly class IsrcParser
 {

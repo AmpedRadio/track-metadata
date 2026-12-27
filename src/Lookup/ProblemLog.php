@@ -9,6 +9,9 @@ use Closure;
 
 /**
  * Lets a lookup carry on when a source is unavailable, and remembers why it was.
+ *
+ * Every call to a source goes through `attempt()`. One log is used per lookup, and becomes the `problems`
+ * in its result. When a source fails more than once, the last message is kept.
  */
 final class ProblemLog
 {

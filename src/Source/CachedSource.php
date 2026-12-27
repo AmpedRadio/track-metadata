@@ -8,6 +8,10 @@ use Override;
 
 /**
  * Remembers what a source answered. Failures are never remembered.
+ *
+ * TrackProfiler puts this around a source when it is given a cache, so a song that is played again needs no
+ * requests. Searches, details and labels are stored separately. A search is only reused for exactly the same
+ * question, including the country.
  */
 final readonly class CachedSource implements SourceInterface, LabelSourceInterface
 {

@@ -12,6 +12,15 @@ use GuzzleHttp\Psr7\Utils;
 use Override;
 use Psr\Http\Message\ResponseInterface;
 
+/**
+ * Downloads files over HTTP, with limits that keep a server safe.
+ *
+ * - UrlPolicy checks the URL and every redirect before it is fetched.
+ * - The size limit applies to what the server announces, and again to what it really sends.
+ * - The time limit covers the whole download, including redirects.
+ *
+ * A failed download can leave part of the file behind, so the caller must delete it. TrackProfiler does.
+ */
 final readonly class HttpFileDownloader implements FileDownloaderInterface
 {
     private const int MAX_REDIRECTS = 3;

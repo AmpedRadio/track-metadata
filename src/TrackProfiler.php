@@ -44,6 +44,20 @@ use Psr\SimpleCache\CacheInterface;
 
 /**
  * Turns audio files, URLs and text into track profiles, and looks those up online.
+ *
+ * This is the class to start with. It works in two steps, so that a song can be shown straight away
+ * and improved later:
+ *
+ * 1. A `from...()` method reads what is already known and cleans it up. Only `fromUrl()` uses the network.
+ * 2. `lookUp()` asks the online sources for better names, links, artwork and missing details.
+ *
+ *     $profiler = new TrackProfiler();
+ *     $track = $profiler->fromString('Santana - Smooth (feat. Rob Thomas)');
+ *     $result = $profiler->lookUp($track);
+ *
+ * Everything has a default. Pass a ProfilerConfig to change settings, or your own HTTP client, cache,
+ * file reader or downloader to replace a part. Reuse one instance for several songs, because it keeps
+ * track of how often each service was called.
  */
 final readonly class TrackProfiler
 {

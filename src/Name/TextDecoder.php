@@ -6,6 +6,9 @@ namespace AmpedRadio\TrackMetadata\Name;
 
 /**
  * Turns text of unknown encoding into valid UTF-8.
+ *
+ * Broken text would lose its accents, and could not be stored as JSON. Text that is already valid is returned
+ * as it is.
  */
 final readonly class TextDecoder
 {

@@ -8,6 +8,9 @@ use AmpedRadio\TrackMetadata\Exception\InvalidArgumentException;
 
 /**
  * A two-letter country code, such as "US" or "GB".
+ *
+ * Accepts lowercase and stores uppercase. It checks the form of the code, not whether the country exists
+ * or has a store.
  */
 final readonly class CountryCode
 {

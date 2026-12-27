@@ -8,6 +8,12 @@ use AmpedRadio\TrackMetadata\Name\IsrcParser;
 
 /**
  * Picks the best value for each field when a file has several kinds of tags.
+ *
+ * The kinds are tried in a fixed order, starting with a station's own cart data and ending with the
+ * Broadcast Wave description, which can hold any text. The first usable value wins. Placeholders such as
+ * "Unknown Artist" and settings that playout software stores in tags are skipped.
+ *
+ * Fields can have several names, so this also knows that a record label may be stored as "publisher".
  */
 final readonly class TagResolver
 {
@@ -24,31 +30,49 @@ final readonly class TagResolver
         private IsrcParser $isrcs = new IsrcParser(),
     ) {}
 
+    /**
+     * The main artist as tagged, which can still include featured artists.
+     */
     public function artist(): ?string
     {
         return $this->first(['artist']);
     }
 
+    /**
+     * The title as tagged, which can still include version labels, or even the artist.
+     */
     public function title(): ?string
     {
         return $this->first(['title']);
     }
 
+    /**
+     * The album. WAV files store it as "product".
+     */
     public function album(): ?string
     {
         return $this->first(['album', 'product']);
     }
 
+    /**
+     * The genre. Radio files sometimes hold a category here instead.
+     */
     public function genre(): ?string
     {
         return $this->first(['genre']);
     }
 
+    /**
+     * The record label.
+     */
     public function label(): ?string
     {
         return $this->first(['label', 'organization', 'publisher']);
     }
 
+    /**
+     * The first valid recording code. Anything else in the field is skipped.
+     */
     public function isrc(): ?string
     {
         foreach ($this->values(['isrc']) as $value) {
@@ -62,6 +86,9 @@ final readonly class TagResolver
         return null;
     }
 
+    /**
+     * The first year found in any of the date fields, which use many different forms.
+     */
     public function year(): ?int
     {
         foreach ($this->values(['year', 'date', 'recording_time', 'creation_date', 'creationdate', 'original_year']) as $value) {
@@ -73,6 +100,9 @@ final readonly class TagResolver
         return null;
     }
 
+    /**
+     * Understands "3", "3/12" and "3-12", and a total in a field of its own.
+     */
     public function trackPosition(): TrackPosition
     {
         $number = null;

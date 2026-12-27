@@ -8,7 +8,14 @@ use AmpedRadio\TrackMetadata\Audio\AudioFile;
 use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
 
 /**
- * Tells songs from ads, jingles and the like, using only what is in the file.
+ * Tells songs from ads, jingles and the like, without going online.
+ *
+ * This keeps a station's own audio from being looked up, and matched to a song that happens to have a
+ * similar name. Files are judged by their category and genre tags. Text has no category, so it is only
+ * searched for phrases such as "station ID".
+ *
+ * Categories must match as a whole, so "New" does not block the genre "New Wave". When a file has both kinds
+ * of category, it counts as not a song. All the lists can be changed in ProfilerConfig.
  */
 final readonly class ContentClassifier
 {
@@ -27,6 +34,9 @@ final readonly class ContentClassifier
         private ProfilerConfig $config,
     ) {}
 
+    /**
+     * Judges a file by its category and genre tags.
+     */
     public function classify(AudioFile $file): ContentClassification
     {
         return $this->firstMatch($file, $this->config->notSongCategories, ContentType::NotSong)

@@ -4,12 +4,21 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Name;
 
+/**
+ * Guesses the artist and title from a filename, for files without tags.
+ *
+ * It expects names such as "Artist - Title.mp3". Folders, the extension, underscores and a track number in
+ * front are removed. Artists that are numbers, such as "311", are kept where possible.
+ */
 final readonly class FilenameParser
 {
     public function __construct(
         private TrackNameParser $names = new TrackNameParser(),
     ) {}
 
+    /**
+     * Accepts a filename with or without its folders, using either kind of slash.
+     */
     public function parse(string $filename): ArtistTitle
     {
         $name = pathinfo(str_replace('\\', '/', $filename), PATHINFO_FILENAME);

@@ -14,6 +14,13 @@ use SensitiveParameter;
 
 /**
  * Fetches JSON while keeping to each service's pace, and waits when a service asks for it.
+ *
+ * - Calls to the same host are spaced out, because services block clients that ask too often.
+ * - A busy service is tried again after a growing delay, or after the time it asks for in `Retry-After`.
+ *   When the waits would add up to more than the limit, it gives up.
+ * - Every failure becomes a SourceUnavailableException, so sources do not have to handle HTTP errors.
+ *
+ * The pace is kept per instance. Several PHP processes at once can still go over a service's limit.
  */
 final class JsonClient
 {

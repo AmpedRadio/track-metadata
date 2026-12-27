@@ -6,6 +6,9 @@ namespace AmpedRadio\TrackMetadata\Lookup;
 
 use AmpedRadio\TrackMetadata\Source\TrackCandidate;
 
+/**
+ * A recording that a source suggested, and how well it fits the track.
+ */
 final readonly class TrackMatch
 {
     /**

@@ -11,6 +11,9 @@ use Psr\Http\Message\StreamInterface;
 
 /**
  * Stops a download as soon as it is too large, whatever size the server claimed.
+ *
+ * It wraps the file being written to, counts the bytes, and throws before the limit is passed. A server can
+ * announce a small file, or no size at all, and then keep sending.
  */
 final class SizeLimitedStream implements StreamInterface
 {

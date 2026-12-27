@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Name;
 
+/**
+ * The kinds of version that a title can name.
+ *
+ * They are used to choose which labels are displayed, and to keep a lookup from matching a live recording
+ * to a studio one.
+ */
 enum VersionType: string
 {
     case RadioEdit = 'radio-edit';

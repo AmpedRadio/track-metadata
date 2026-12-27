@@ -8,6 +8,12 @@ use AmpedRadio\TrackMetadata\Http\JsonClient;
 use AmpedRadio\TrackMetadata\Link\ArtworkLink;
 use Override;
 
+/**
+ * Finds album covers in the Cover Art Archive, up to 1200 pixels wide.
+ *
+ * It needs no key, but it does need MusicBrainz as a source to know which album to look for. It checks that a
+ * cover exists, and returns the addresses of three sizes, starting with the 500 pixel one.
+ */
 final readonly class CoverArtArchiveSource implements ArtworkSourceInterface
 {
     private const string URL = 'https://coverartarchive.org/release-group/';
