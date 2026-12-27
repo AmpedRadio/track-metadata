@@ -14,3 +14,4 @@ Notable changes to this project are documented here, following [Keep a Changelog
 - Look tracks up on iTunes and MusicBrainz for better names, links, artwork and ISRCs, with a confidence score.
 - Pace calls to each service, and retry when one is busy.
 - Remember lookups in any PSR-16 cache.
+- Read files from URLs on allowed hosts, with limits on size and time.
