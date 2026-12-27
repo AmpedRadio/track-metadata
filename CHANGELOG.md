@@ -7,3 +7,7 @@ Notable changes to this project are documented here, following [Keep a Changelog
 ### Added
 
 - Initial package structure.
+- Read tags from MP3, FLAC, M4A, WAV, AIFF, Ogg Vorbis and Opus files, including cart and broadcast data in WAV files.
+- Build a track profile from a file, from artist and title text, or from an "Artist - Title" string.
+- Separate featured artists and version labels, with options for how they are displayed.
+- Tell songs from jingles, ads and other station audio using the categories in a file.
