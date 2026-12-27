@@ -11,6 +11,7 @@ use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\ResponseInterface;
 use SensitiveParameter;
+use Throwable;
 
 /**
  * Fetches JSON while keeping to each service's pace, and waits when a service asks for it.
@@ -39,7 +40,7 @@ final class JsonClient
     /**
      * @param array<string, string|int> $query
      * @param float $interval The fewest seconds allowed between two calls to the same host.
-     * @param string|null $secret Part of the URL to keep out of error messages, such as a key.
+     * @param string|null $secret Part of the URL to keep out of error messages, such as a key. Give it as it is, not encoded.
      *
      * @return array<mixed>|null Null when the service has no such item.
      *
@@ -93,10 +94,14 @@ final class JsonClient
                 $response = $this->client->sendRequest($request);
                 $status = $response->getStatusCode();
                 $problem = "{$host} answered with status {$status}";
-            } catch (ClientExceptionInterface $exception) {
+            } catch (Throwable $exception) {
                 if ($secret !== null && $secret !== '') {
                     // The original exception holds the URL, so it is left out as well.
-                    throw new SourceUnavailableException("{$host} could not be reached: " . str_replace($secret, '***', $exception->getMessage()));
+                    throw new SourceUnavailableException("{$host} could not be reached: {$this->without($secret, $exception->getMessage())}");
+                }
+
+                if (! $exception instanceof ClientExceptionInterface) {
+                    throw $exception;
                 }
 
                 throw new SourceUnavailableException("{$host} could not be reached: {$exception->getMessage()}", previous: $exception);
@@ -123,6 +128,14 @@ final class JsonClient
             $this->timer->wait($delay);
             $waited += $delay;
         }
+    }
+
+    /**
+     * Messages can hold the URL as it was sent, or decoded.
+     */
+    private function without(#[SensitiveParameter] string $secret, string $message): string
+    {
+        return str_ireplace([rawurlencode($secret), urlencode($secret), $secret, urldecode($secret)], '***', $message);
     }
 
     private function keepPace(string $host, float $interval): void

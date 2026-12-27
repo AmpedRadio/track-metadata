@@ -161,7 +161,7 @@ final readonly class CandidateNormalizer
     private function artistImage(JsonData $data): ?ArtistImage
     {
         $type = ArtistImageType::tryFrom($data->get('type')->text() ?? '');
-        $url = $data->get('url')->text();
+        $url = $data->get('url')->url();
         $source = $data->get('source')->text();
 
         return $type === null || $url === null || $source === null ? null : new ArtistImage(type: $type, url: $url, source: $source);
@@ -170,7 +170,7 @@ final readonly class CandidateNormalizer
     private function link(JsonData $data): ?ServiceLink
     {
         $service = Service::tryFrom($data->get('service')->text() ?? '');
-        $url = $data->get('url')->text();
+        $url = $data->get('url')->url();
         $source = $data->get('source')->text();
 
         return $service === null || $url === null || $source === null ? null : new ServiceLink(service: $service, url: $url, source: $source);
@@ -178,7 +178,7 @@ final readonly class CandidateNormalizer
 
     private function artwork(JsonData $data): ?ArtworkLink
     {
-        $url = $data->get('url')->text();
+        $url = $data->get('url')->url();
         $source = $data->get('source')->text();
 
         return $url === null || $source === null ? null : new ArtworkLink(url: $url, size: $data->get('size')->integer(), source: $source);

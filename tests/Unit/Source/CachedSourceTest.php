@@ -9,6 +9,7 @@ use AmpedRadio\TrackMetadata\Link\ArtworkLink;
 use AmpedRadio\TrackMetadata\Link\Service;
 use AmpedRadio\TrackMetadata\Link\ServiceLink;
 use AmpedRadio\TrackMetadata\Source\CachedSource;
+use AmpedRadio\TrackMetadata\Source\CandidateNormalizer;
 use AmpedRadio\TrackMetadata\Source\SourceCache;
 use AmpedRadio\TrackMetadata\Source\SourceInterface;
 use AmpedRadio\TrackMetadata\Source\TrackCandidate;
@@ -44,6 +45,22 @@ final class CachedSourceTest extends TestCase
         self::assertEquals($candidate, $cached->complete($candidate));
         self::assertEquals($candidate, $cached->complete($candidate));
         self::assertSame([3600, 3600], array_values($this->cache->ttls));
+    }
+
+    #[Test]
+    public function it_leaves_out_unsafe_addresses_from_a_shared_cache(): void
+    {
+        $candidate = new CandidateNormalizer()->fromArray([
+            'source' => 'test',
+            'id' => '1',
+            'artist' => 'Artist',
+            'title' => 'Song',
+            'year' => INF,
+            'links' => [['service' => 'spotify', 'url' => 'javascript:alert(1)', 'source' => 'test']],
+            'artwork' => [['url' => 'data:text/html,x', 'size' => 100, 'source' => 'test']],
+        ]);
+
+        self::assertEquals(new TrackCandidate('test', '1', 'Artist', 'Song'), $candidate);
     }
 
     #[Test]

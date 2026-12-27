@@ -6,11 +6,11 @@ namespace AmpedRadio\TrackMetadata\Tests;
 
 use GuzzleHttp\Psr7\Response;
 use Override;
-use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
+use Throwable;
 
 /**
  * Answers with prepared responses, so that tests never use the network.
@@ -21,7 +21,7 @@ final class FakeHttpClient implements ClientInterface
     public array $requests = [];
 
     /**
-     * @param array<string, list<array<mixed>|ResponseInterface|ClientExceptionInterface>> $responses Answers in order, by part of the URL.
+     * @param array<string, list<array<mixed>|ResponseInterface|Throwable>> $responses Answers in order, by part of the URL.
      */
     public function __construct(
         private array $responses,
@@ -40,7 +40,7 @@ final class FakeHttpClient implements ClientInterface
             $answer = $answers[0];
             $this->responses[$part] = array_slice($answers, 1);
 
-            if ($answer instanceof ClientExceptionInterface) {
+            if ($answer instanceof Throwable) {
                 throw $answer;
             }
 

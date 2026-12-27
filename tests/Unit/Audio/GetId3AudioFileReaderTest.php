@@ -8,6 +8,7 @@ use AmpedRadio\TrackMetadata\Audio\AudioFormat;
 use AmpedRadio\TrackMetadata\Audio\GetId3AudioFileReader;
 use AmpedRadio\TrackMetadata\Exception\UnreadableFileException;
 use AmpedRadio\TrackMetadata\Exception\UnsupportedFormatException;
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -16,6 +17,15 @@ use PHPUnit\Framework\TestCase;
 final class GetId3AudioFileReaderTest extends TestCase
 {
     private const string FIXTURES = __DIR__ . '/../../fixtures/';
+
+    /** @var list<string> */
+    private array $files = [];
+
+    #[Override]
+    protected function tearDown(): void
+    {
+        array_map(unlink(...), $this->files);
+    }
 
     /**
      * @return iterable<string, array{string, AudioFormat, string}>
@@ -88,14 +98,8 @@ final class GetId3AudioFileReaderTest extends TestCase
             . $this->id3Frame('UFID', "http://musicbrainz.org\0recording")
             . $this->id3Frame('TXXX', "\x03MusicBrainz Album Id\0album")
             . $this->id3Frame('TXXX', "\x03Mood\0calm");
-        $path = (string) tempnam(sys_get_temp_dir(), 'track');
-        file_put_contents($path, "ID3\x04\0\0" . $this->id3Size($frames) . $frames . file_get_contents(self::FIXTURES . 'tone.mp2'));
-
-        try {
-            $tags = new GetId3AudioFileReader()->read($path)->tags['id3v2'] ?? [];
-        } finally {
-            unlink($path);
-        }
+        $path = $this->file("ID3\x04\0\0" . $this->id3Size($frames) . $frames . file_get_contents(self::FIXTURES . 'tone.mp2'));
+        $tags = new GetId3AudioFileReader()->read($path)->tags['id3v2'] ?? [];
 
         self::assertSame(['Song'], $tags['title'] ?? null);
         self::assertSame(['recording'], $tags['musicbrainz recording id'] ?? null);
@@ -137,6 +141,42 @@ final class GetId3AudioFileReaderTest extends TestCase
     }
 
     #[Test]
+    public function it_repairs_the_names_of_tags(): void
+    {
+        $comment = "K\xE4y=value";
+        $comments = pack('VVV', 0, 1, strlen($comment)) . $comment;
+        $flac = (string) file_get_contents(self::FIXTURES . 'tone.flac');
+        // The first block describes the sound, and always has the same size.
+        $path = $this->file(substr($flac, 0, 42) . "\x84" . substr(pack('N', strlen($comments)), 1) . $comments);
+
+        self::assertSame(['käy' => ['value']], new GetId3AudioFileReader()->read($path)->tags['vorbiscomment'] ?? null);
+    }
+
+    #[Test]
+    #[TestWith(["\x1A\x45\xDF\xA3", 'matroska'])]
+    #[TestWith(['FWS', 'swf'])]
+    #[TestWith(["PK\x03\x04", 'zip'])]
+    public function it_refuses_other_formats_before_they_are_read(string $start, string $format): void
+    {
+        $path = $this->file($start . str_repeat("\0", 100));
+
+        $this->expectException(UnsupportedFormatException::class);
+        $this->expectExceptionMessageIsOrContains("\"{$format}\"");
+
+        new GetId3AudioFileReader()->read($path);
+    }
+
+    #[Test]
+    public function it_refuses_windows_media_hidden_behind_another_tag(): void
+    {
+        $path = $this->file("ID3\x03\0\0\0\0\0\0" . file_get_contents(self::FIXTURES . 'tone.wma'));
+
+        $this->expectException(UnsupportedFormatException::class);
+
+        new GetId3AudioFileReader()->read($path);
+    }
+
+    #[Test]
     public function it_rejects_missing_files(): void
     {
         $this->expectException(UnreadableFileException::class);
@@ -156,6 +196,15 @@ final class GetId3AudioFileReaderTest extends TestCase
         $this->expectExceptionMessageIsOrContains('Only local files');
 
         new GetId3AudioFileReader()->read($path);
+    }
+
+    private function file(string $content): string
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'track');
+        $this->files[] = $path;
+        file_put_contents($path, $content);
+
+        return $path;
     }
 
     private function id3Frame(string $name, string $data): string

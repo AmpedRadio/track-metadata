@@ -71,7 +71,7 @@ final readonly class ItunesSource implements SourceInterface
 
         $milliseconds = $song->get('trackTimeMillis')->number();
         $album = $song->get('collectionName')->text();
-        $url = $song->get('trackViewUrl')->text();
+        $url = $song->get('trackViewUrl')->url();
 
         return new TrackCandidate(
             source: $this->name(),
@@ -82,12 +82,12 @@ final readonly class ItunesSource implements SourceInterface
             duration: $milliseconds === null ? null : $milliseconds / 1000,
             year: $song->get('releaseDate')->year(),
             genre: $song->get('primaryGenreName')->text(),
-            links: $url === null ? [] : [new ServiceLink(
+            links: $url === null || Service::fromUrl($url) !== Service::AppleMusic ? [] : [new ServiceLink(
                 service: Service::AppleMusic,
                 url: $this->withoutTracking($url),
                 source: $this->name(),
             )],
-            artwork: $this->artwork($song->get('artworkUrl100')->text()),
+            artwork: $this->artwork($song->get('artworkUrl100')->url()),
         );
     }
 

@@ -20,14 +20,18 @@ final class ServiceTest extends TestCase
     #[TestWith(['https://someband.bandcamp.com/track/1', Service::Bandcamp])]
     #[TestWith(['https://www.offiziellecharts.de/1', null])]
     #[TestWith(['https://open.spotify.com.example.com/track/1', null])]
+    #[TestWith(['https://music.amazon.example/albums/1', null])]
     #[TestWith(['not a url', null])]
     public function it_recognises_services(string $url, ?Service $expected): void
     {
         self::assertSame($expected, Service::fromUrl($url));
     }
+
     #[Test]
     #[TestWith(['javascript://open.spotify.com/%0aalert(1)'])]
     #[TestWith(['//open.spotify.com/track/1'])]
+    #[TestWith(['https://example.com\\@open.spotify.com/track/1'])]
+    #[TestWith(['https://someone@open.spotify.com/track/1'])]
     public function it_only_accepts_web_addresses(string $url): void
     {
         self::assertNull(Service::fromUrl($url));
