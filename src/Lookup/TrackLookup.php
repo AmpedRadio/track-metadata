@@ -11,6 +11,7 @@ use Mavrck\MusicianProfiler\Link\Service;
 use Mavrck\MusicianProfiler\Link\ServiceLink;
 use Mavrck\MusicianProfiler\Name\TrackVersion;
 use Mavrck\MusicianProfiler\Name\VersionType;
+use Mavrck\MusicianProfiler\Source\ArtistImageSourceInterface;
 use Mavrck\MusicianProfiler\Source\ArtworkSourceInterface;
 use Mavrck\MusicianProfiler\Source\SourceInterface;
 use Mavrck\MusicianProfiler\Source\TrackCandidate;
@@ -28,7 +29,7 @@ final readonly class TrackLookup
     private const float WORTH_MENTIONING = 0.3;
 
     /**
-     * @param list<SourceInterface|ArtworkSourceInterface> $sources In order of preference.
+     * @param list<SourceInterface|ArtworkSourceInterface|ArtistImageSourceInterface> $sources In order of preference.
      */
     public function __construct(
         private ProfilerConfig $config,
@@ -102,13 +103,20 @@ final readonly class TrackLookup
         $improved = $this->improve($track, $found, $original);
         $releaseGroupId = $this->releaseGroupId($track, $improved, $found);
 
+        $artistId = array_find(array_column($found, 'artistId'), static fn(mixed $id): bool => $id !== null);
+        $artistImages = [];
+
         foreach ($this->sources as $index => $source) {
-            if ($source instanceof ArtworkSourceInterface && $releaseGroupId !== null) {
-                try {
+            try {
+                if ($source instanceof ArtworkSourceInterface && $releaseGroupId !== null) {
                     $artwork[$index] = $source->artwork($releaseGroupId);
-                } catch (SourceUnavailableException $exception) {
-                    $problems[$source->name()] = $exception->getMessage();
                 }
+
+                if ($source instanceof ArtistImageSourceInterface && $artistId !== null) {
+                    array_push($artistImages, ...$source->artistImages($artistId));
+                }
+            } catch (SourceUnavailableException $exception) {
+                $problems[$source->name()] = $exception->getMessage();
             }
         }
 
@@ -124,6 +132,7 @@ final readonly class TrackLookup
             matches: $matches,
             candidates: $candidates,
             problems: $problems,
+            artistImages: $artistImages,
         );
     }
 

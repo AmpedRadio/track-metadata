@@ -109,8 +109,9 @@ final readonly class MusicBrainzSource implements SourceInterface
         $id = $recording->get('id')->text();
         $title = $recording->get('title')->text();
         $artist = '';
+        $credits = $recording->get('artist-credit')->items();
 
-        foreach ($recording->get('artist-credit')->items() as $credit) {
+        foreach ($credits as $credit) {
             $artist .= $credit->get('name')->text() . $this->joinPhrase($credit);
         }
 
@@ -137,6 +138,7 @@ final readonly class MusicBrainzSource implements SourceInterface
             album: $album?->get('title')->text(),
             isOriginalAlbum: $album !== null && $this->isOriginal($album, $year),
             releaseGroupId: $pictured?->get('release-group', 'id')->text(),
+            artistId: $credits[0]->get('artist', 'id')->text(),
             duration: $milliseconds === null ? null : $milliseconds / 1000,
             year: $year,
             isrcs: $this->texts($recording->get('isrcs')),

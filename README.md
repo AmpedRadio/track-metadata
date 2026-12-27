@@ -62,6 +62,7 @@ $result->original;   // The profile before the lookup
 $result->confidence; // 0 to 1
 $result->links;      // One link per service, such as Spotify or Apple Music
 $result->artwork;    // Artwork URLs, the suggested one first
+$result->artistImages; // Artist photos, logos and backgrounds, when TheAudioDB is on
 $result->candidates; // Other possible matches, with their confidence
 $result->problems;   // Sources that could not answer, and why
 ```
@@ -75,6 +76,7 @@ Links and artwork are only returned for matches at or above `minimumConfidence`.
 | iTunes Search | Apple Music links, artwork, genre | No | About 20 calls a minute. Artwork must promote the music and sit near an Apple badge |
 | MusicBrainz | ISRCs, original names, links to other services | No | 1 call a second. Commercial use needs a [MetaBrainz plan](https://metabrainz.org/supporters/account-type) |
 | Cover Art Archive | Album covers, up to 1200 pixels | No | Needs MusicBrainz as a source, to find the album. Covers belong to their copyright holders |
+| TheAudioDB | Artist photos, logos and backgrounds | Yes, set `theAudioDbKey` | Off until you add a key. Needs MusicBrainz as a source. You must credit TheAudioDB and may not alter logos. The free key is for development, so see their [plans](https://www.theaudiodb.com/pricing) and [terms](https://www.theaudiodb.com/docs_terms_of_use.php) |
 
 You are responsible for following each service's terms. Set `userAgent` to your app's name and a way to reach you, because MusicBrainz asks for it.
 
@@ -110,11 +112,12 @@ $profiler = new MusicianProfiler(new ProfilerConfig(
     minimumConfidence: 0.9,
     maxWait: 5.0,
     cacheTtl: 86_400,
+    theAudioDbKey: 'your-key',
     userAgent: 'MyStation/1.0 (web@example.com)',
 ));
 ```
 
-`sources` sets which services are used and in what order. It also accepts your own classes that implement `SourceInterface`, or `ArtworkSourceInterface` for artwork only. To use your own HTTP client, pass any PSR-18 client as `httpClient` to `MusicianProfiler`.
+`sources` sets which services are used and in what order. It also accepts your own classes that implement `SourceInterface`, `ArtworkSourceInterface` for artwork only, or `ArtistImageSourceInterface` for artist pictures only. To use your own HTTP client, pass any PSR-18 client as `httpClient` to `MusicianProfiler`.
 
 ## Development
 

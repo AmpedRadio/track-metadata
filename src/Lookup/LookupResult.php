@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Mavrck\MusicianProfiler\Lookup;
 
+use Mavrck\MusicianProfiler\Link\ArtistImage;
 use Mavrck\MusicianProfiler\Link\ArtworkLink;
 use Mavrck\MusicianProfiler\Link\ServiceLink;
 use Mavrck\MusicianProfiler\TrackProfile;
@@ -16,6 +17,7 @@ final readonly class LookupResult
      * @param float $confidence How sure the best match is, or 0 when nothing matched.
      * @param list<ServiceLink> $links One per service.
      * @param list<ArtworkLink> $artwork The suggested one is first.
+     * @param list<ArtistImage> $artistImages Pictures of the main artist, when a source for them is used.
      * @param list<TrackMatch> $matches The accepted match from each source, in order of preference.
      * @param list<TrackMatch> $candidates The likeliest suggestions from every source, best first.
      * @param array<string, string> $problems Why a source gave no answer, by source name.
@@ -33,5 +35,6 @@ final readonly class LookupResult
         public array $candidates = [],
         public array $problems = [],
         public bool $skipped = false,
+        public array $artistImages = [],
     ) {}
 }

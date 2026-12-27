@@ -121,6 +121,7 @@ final class CachedSourceTest extends TestCase
             album: 'Album',
             isOriginalAlbum: true,
             releaseGroupId: 'group',
+            artistId: 'artist',
             duration: 180.5,
             year: 1999,
             genre: 'Rock',

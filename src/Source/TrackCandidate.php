@@ -18,6 +18,7 @@ final readonly class TrackCandidate
      * @param string|null $note Extra detail, such as "live, 1986-07-12: Wembley Stadium".
      * @param bool $isOriginalAlbum Whether the album is known to be the one the recording first came out on.
      * @param string|null $releaseGroupId The MusicBrainz ID of the album whose cover suits the track, when known.
+     * @param string|null $artistId The main artist's MusicBrainz ID, when known.
      * @param float|null $duration In seconds.
      * @param list<string> $isrcs
      * @param list<ServiceLink> $links
@@ -33,6 +34,7 @@ final readonly class TrackCandidate
         public ?string $album = null,
         public bool $isOriginalAlbum = false,
         public ?string $releaseGroupId = null,
+        public ?string $artistId = null,
         public ?float $duration = null,
         public ?int $year = null,
         public ?string $genre = null,
