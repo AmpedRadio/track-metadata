@@ -51,19 +51,15 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
     #[Override]
     public function search(TrackQuery $query): array
     {
-        if ($query->musicBrainzRecordingId !== null) {
-            $candidates = $this->find("rid:{$query->musicBrainzRecordingId}", $query);
-
-            // A file can carry another song's ID. Searching by name can still find the right one.
-            if (array_any($candidates, fn(TrackCandidate $candidate): bool => $this->scorer->score($query, $candidate) === 1.0)) {
-                return $candidates;
+        foreach (['rid' => $query->musicBrainzRecordingId, 'isrc' => $query->isrc] as $field => $code) {
+            if ($code === null) {
+                continue;
             }
-        }
 
-        if ($query->isrc !== null) {
-            $candidates = $this->find("isrc:{$this->quote($query->isrc)}", $query);
+            $candidates = $this->find("{$field}:{$this->quote($code)}", $query);
 
-            if ($candidates !== []) {
+            // A file can carry another song's code. Searching by name can still find the right one.
+            if (array_any($candidates, fn(TrackCandidate $candidate): bool => $this->scorer->score($query, $candidate) === 1.0)) {
                 return $candidates;
             }
         }
