@@ -23,3 +23,4 @@ Notable changes to this project are documented here, following [Keep a Changelog
 - Recognise station IDs in text.
 - Look up the record label when asked.
 - Accept a duration, year, label and ISRC along with text.
+- Keep a track's own version labels after a lookup, instead of the store's.

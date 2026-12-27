@@ -27,6 +27,7 @@ use Mavrck\MusicianProfiler\Tests\FakeHttpClient;
 use Mavrck\MusicianProfiler\Tests\FakeTimer;
 use Mavrck\MusicianProfiler\TrackProfile;
 use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 final class TrackLookupTest extends TestCase
@@ -311,6 +312,24 @@ final class TrackLookupTest extends TestCase
             self::assertSame([$expected, $expected], $labels);
             self::assertCount($requests, $http->requests);
         }
+    }
+
+    /**
+     * @param list<string> $labels
+     */
+    #[Test]
+    #[TestWith(['Halo (Remastered)', 'Halo', ['Remastered']])]
+    #[TestWith(['Halo', 'Halo', []])]
+    #[TestWith(['Halo (Radio Edit)', 'Halo (Radio Edit)', ['Radio Edit']])]
+    public function it_keeps_the_version_labels_the_track_came_with(string $title, string $displayTitle, array $labels): void
+    {
+        $http = new FakeHttpClient(['itunes' => [['results' => [['trackId' => 1, 'artistName' => 'Beyoncé', 'trackName' => 'Halo (Radio Version)']]]]]);
+        $profiler = new MusicianProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http);
+        $result = $profiler->lookUp($profiler->fromText('Beyonce', $title));
+
+        self::assertCount(1, $result->matches);
+        self::assertSame($displayTitle, $result->track->displayTitle);
+        self::assertSame($labels, array_column($result->track->versions, 'label'));
     }
 
     #[Test]
