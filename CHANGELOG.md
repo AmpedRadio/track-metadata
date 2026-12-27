@@ -7,6 +7,7 @@ Notable changes to this project are documented here, following [Keep a Changelog
 ### Added
 
 - Read MP2, AAC and WMA files, and FLAC in Ogg.
+- Read RF64 and BW64, the kinds of WAV file that can be over 4 GB.
 - Read MusicBrainz recording and album IDs from files, and use them to find the exact recording and edition.
 
 ### Fixed

@@ -11,6 +11,7 @@ The package only reads. It never writes tags or changes a file, and it is not ce
 | [ISRC](https://isrc.ifpi.org/isrc-standard) (ISO 3901) | A code that identifies one recording | Read, checked, looked up |
 | [AES46-2002](https://aes2.org/standards-store/?id=41), the cart chunk | Radio traffic data inside WAV files | Title, artist, cart and client IDs, category, classification, user text |
 | [EBU Tech 3285](https://knowledgehub.ebu.ch/files/live/sites/tech/files/shared/tech/tech3285.pdf), Broadcast Wave | Production data inside WAV files | Description, originator, reference |
+| RF64 (EBU Tech 3306) and BW64 ([ITU-R BS.2088](https://www.itu.int/rec/R-REC-BS.2088)) | WAV files over 4 GB | Read, with the same tags as other WAV files |
 | [ID3v2](https://mutagen-specs.readthedocs.io/en/latest/id3/id3v2.4.0-frames.html) and ID3v1 | Tags in MP3, and often in MP2, AAC, WAV and AIFF | Read |
 | [Vorbis comments](https://xiph.org/vorbis/doc/v-comment.html) | Tags in FLAC ([RFC 9639](https://www.rfc-editor.org/rfc/rfc9639.html)), Ogg and Opus ([RFC 7845](https://www.rfc-editor.org/rfc/rfc7845.html)) | Read |
 | MP4 tags, as written by iTunes | Tags in M4A | Read. A common convention, not a formal standard |
@@ -30,7 +31,7 @@ The package only reads. It never writes tags or changes a file, and it is not ce
 | AAC | `.aac` | ID3v2 | Often has no tags, so the filename is used |
 | M4A | `.m4a` | MP4 tags | With AAC or Apple Lossless sound |
 | FLAC | `.flac` | Vorbis comments | |
-| WAV | `.wav` | Cart chunk, Broadcast Wave, RIFF INFO, ID3v2 | Up to 4 GB |
+| WAV | `.wav` | Cart chunk, Broadcast Wave, RIFF INFO, ID3v2 | Includes RF64 and BW64, for files over 4 GB |
 | AIFF | `.aiff`, `.aif` | ID3v2 | |
 | Ogg Vorbis | `.ogg` | Vorbis comments | |
 | Opus | `.opus` | Vorbis comments | |
@@ -76,6 +77,14 @@ The `bext` chunk has no title field. Many systems put "Artist - Title" in its de
 
 Loudness values, time references and coding history are not read.
 
+### RF64 and BW64
+
+These are WAV files with 64-bit sizes, used for long recordings.
+
+- Tags are found before and after the sound. The sound itself is skipped, so a large file is read as quickly as a small one.
+- The data about loudspeakers and sound objects that BW64 can hold is not read.
+- `fromUrl()` refuses files over 200 MB unless you raise `maxFileSize`.
+
 ### File tags
 
 When a file has several kinds of tags, the first one with a usable value wins:
@@ -107,7 +116,6 @@ Every original value stays available in `$track->file->tags`, so you can make yo
 | Standard or format | What happens |
 |---|---|
 | Other audio formats, such as WavPack, AC-3 and Matroska audio | Refused with an `UnsupportedFormatException` |
-| RF64 (EBU Tech 3306) and BW64 ([ITU-R BS.2088](https://www.itu.int/rec/R-REC-BS.2088)), for WAV files over 4 GB | Refused with an `UnreadableFileException` |
 | Private data from automation systems, such as AudioVault's `av10` chunk | Ignored. The file's other tags are still read |
 | Reading a live stream, such as Icecast or SHOUTcast | Pass the text to `fromString()` yourself |
 | ISWC (songs as written works), UPC and EAN (albums) | Not read or returned |

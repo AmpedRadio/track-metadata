@@ -9,12 +9,14 @@ use AmpedRadio\TrackMetadata\Exception\UnsupportedFormatException;
 use AmpedRadio\TrackMetadata\Name\TextDecoder;
 use getID3;
 use Override;
+use RuntimeException;
 
 /**
  * Reads audio files with the getID3 library.
  *
  * It adds what getID3 leaves to its users:
  *
+ * - Reads WAV files over 4 GB, with LargeWavReader.
  * - Refuses anything that is not a local file, and formats this package does not support, such as video.
  * - Repairs text in WAV files, and text that is not UTF-8.
  * - Finds the MusicBrainz IDs in ID3 and Windows Media tags, which getID3 leaves out or mixes with other text.
@@ -32,6 +34,7 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
 
     public function __construct(
         private TextDecoder $decoder = new TextDecoder(),
+        private LargeWavReader $largeWavs = new LargeWavReader(),
     ) {}
 
     #[Override]
@@ -45,7 +48,7 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
             throw new UnreadableFileException("File does not exist or is not readable: {$path}");
         }
 
-        $info = new getID3()->analyze($path);
+        $info = $this->analyze($path);
         $format = $this->format($info, $path);
         $duration = $this->duration($info, $path);
         $pictures = $this->dig($info, 'comments', 'picture');
@@ -58,6 +61,30 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
             hasArtwork: $pictures !== [],
             artwork: $withArtwork ? $this->artwork($pictures) : [],
         );
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function analyze(string $path): array
+    {
+        $large = $this->largeWavs->read($path);
+
+        if ($large === null) {
+            return new getID3()->analyze($path);
+        }
+
+        $header = fopen('php://memory', 'w+b');
+
+        if ($header === false) {
+            throw new RuntimeException('Could not open a stream in memory.');
+        }
+
+        fwrite($header, $large->header);
+        rewind($header);
+        $info = new getID3()->analyze($path, strlen($large->header), '', $header);
+
+        return ['playtime_seconds' => $large->duration ?? 0.0] + $info;
     }
 
     /**
