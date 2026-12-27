@@ -7,7 +7,7 @@ namespace AmpedRadio\TrackMetadata\Audio;
 use AmpedRadio\TrackMetadata\Exception\UnreadableFileException;
 use AmpedRadio\TrackMetadata\Exception\UnsupportedFormatException;
 use AmpedRadio\TrackMetadata\Name\TextDecoder;
-use getID3;
+use Error;
 use Override;
 use RuntimeException;
 
@@ -18,6 +18,7 @@ use RuntimeException;
  *
  * - Reads WAV files over 4 GB, with LargeWavReader.
  * - Refuses anything that is not a local file, and formats this package does not support, such as video.
+ * - Protects getID3 from harmful files, with AudioOnlyGetId3 and WmaHeaderReader.
  * - Repairs text in WAV files, and text that is not UTF-8.
  * - Finds the MusicBrainz IDs in ID3 and Windows Media tags, which getID3 leaves out or mixes with other text.
  * - Keeps the radio data in WAV files apart from other tags, as `cart` (AES46) and `bext` (Broadcast Wave).
@@ -34,6 +35,7 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
 
     public function __construct(
         private TextDecoder $decoder = new TextDecoder(),
+        private WmaHeaderReader $wmaHeaders = new WmaHeaderReader(),
         private LargeWavReader $largeWavs = new LargeWavReader(),
     ) {}
 
@@ -68,23 +70,38 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
      */
     private function analyze(string $path): array
     {
-        $large = $this->largeWavs->read($path);
+        $wmaHeader = $this->wmaHeaders->read($path);
+        $largeWav = $this->largeWavs->read($path);
+        $header = $wmaHeader ?? $largeWav?->header;
 
-        if ($large === null) {
-            return new getID3()->analyze($path);
+        try {
+            $getId3 = new AudioOnlyGetId3(isCheckedWma: $wmaHeader !== null);
+            $info = $header === null
+                ? $getId3->analyze($path)
+                : $getId3->analyze($path, strlen($header), '', $this->inMemory($header));
+
+            return $largeWav === null ? $info : ['playtime_seconds' => $largeWav->duration ?? 0.0] + $info;
+        } catch (Error $error) {
+            // getID3 handles its own exceptions, but some damaged files make its code fail.
+            throw new UnreadableFileException("The file is damaged: {$path}", previous: $error);
         }
+    }
 
-        $header = fopen('php://memory', 'w+b');
+    /**
+     * @return resource
+     */
+    private function inMemory(string $content)
+    {
+        $file = fopen('php://memory', 'w+b');
 
-        if ($header === false) {
+        if ($file === false) {
             throw new RuntimeException('Could not open a stream in memory.');
         }
 
-        fwrite($header, $large->header);
-        rewind($header);
-        $info = new getID3()->analyze($path, strlen($large->header), '', $header);
+        fwrite($file, $content);
+        rewind($file);
 
-        return ['playtime_seconds' => $large->duration ?? 0.0] + $info;
+        return $file;
     }
 
     /**
@@ -94,7 +111,7 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
     {
         $duration = $this->dig($info, 'playtime_seconds');
 
-        if (is_numeric($duration) && (float) $duration > 0.0) {
+        if (is_numeric($duration) && (float) $duration > 0.0 && is_finite((float) $duration)) {
             return (float) $duration;
         }
 
@@ -159,7 +176,7 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
 
         foreach (is_array($found) ? $found : [] as $type => $values) {
             foreach (is_array($values) ? $values : [] as $name => $value) {
-                $tags[(string) $type][strtolower((string) $name)] = $this->strings($value);
+                $tags[(string) $type][strtolower($this->decoder->decode((string) $name))] = $this->strings($value);
             }
         }
 
@@ -201,7 +218,7 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
         }
 
         foreach (is_array($texts) ? $texts : [] as $name => $value) {
-            $name = strtolower((string) $name);
+            $name = strtolower($this->decoder->decode((string) $name));
 
             if (str_starts_with($name, 'musicbrainz ')) {
                 $ids[$name] = $this->strings($value);
