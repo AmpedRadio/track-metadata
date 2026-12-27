@@ -16,7 +16,8 @@ use Override;
  * Searches MusicBrainz, an open music encyclopedia that needs no key.
  *
  * It supplies ISRCs, the album a song first came out on, links to other services, and the IDs that the Cover
- * Art Archive and TheAudioDB need. When the track has an ISRC, that is tried first.
+ * Art Archive and TheAudioDB need. When a file names its recording by MusicBrainz ID, that is tried first, and
+ * then the ISRC.
  *
  * Searches bring back most details. The links need a second request, which `complete()` makes for the best
  * match only, because MusicBrainz allows one call a second.
@@ -50,6 +51,15 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
     #[Override]
     public function search(TrackQuery $query): array
     {
+        if ($query->musicBrainzRecordingId !== null) {
+            $candidates = $this->find("rid:{$query->musicBrainzRecordingId}", $query);
+
+            // A file can carry another song's ID. Searching by name can still find the right one.
+            if (array_any($candidates, fn(TrackCandidate $candidate): bool => $this->scorer->score($query, $candidate) === 1.0)) {
+                return $candidates;
+            }
+        }
+
         if ($query->isrc !== null) {
             $candidates = $this->find("isrc:{$this->quote($query->isrc)}", $query);
 
@@ -151,12 +161,17 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
         $milliseconds = $recording->get('length')->number();
         $releases = $recording->get('releases')->items();
         $year = $recording->get('first-release-date')->year();
-        $album = $this->album($releases);
+        $tagged = $query->musicBrainzReleaseId === null ? null : array_find(
+            $releases,
+            static fn(JsonData $release): bool => $release->get('id')->text() === $query->musicBrainzReleaseId,
+        );
+        $album = $tagged ?? $this->album($releases);
 
-        $pictured = $query->album === null ? $album : array_find($releases, fn(JsonData $release): bool => $this->scorer->isSameAlbum(
+        $pictured = $tagged ?? ($query->album === null ? $album : array_find($releases, fn(JsonData $release): bool => $this->scorer->isSameAlbum(
             $query->album,
             $release->get('title')->text() ?? '',
-        ));
+        )));
+        $edition = $tagged ?? ($pictured === null ? null : $this->edition($pictured, $releases, $query->country));
 
         return new TrackCandidate(
             source: $this->name(),
@@ -167,7 +182,7 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
             album: $album?->get('title')->text(),
             isOriginalAlbum: $album !== null && $this->isOriginal($album, $year),
             releaseGroupId: $pictured?->get('release-group', 'id')->text(),
-            releaseId: $pictured === null ? null : $this->edition($pictured, $releases, $query->country)->get('id')->text(),
+            releaseId: $edition?->get('id')->text(),
             artistId: $credited?->get('artist', 'id')->text(),
             duration: $milliseconds === null ? null : $milliseconds / 1000,
             year: $year,

@@ -134,6 +134,8 @@ final readonly class TrackProfiler
             trackTotal: $position->total,
             classification: $classification,
             file: $file,
+            musicBrainzRecordingId: $tags->musicBrainzRecordingId(),
+            musicBrainzReleaseId: $tags->musicBrainzReleaseId(),
         );
     }
 

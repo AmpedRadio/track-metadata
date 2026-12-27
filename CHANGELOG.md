@@ -4,6 +4,11 @@ Notable changes to this project are documented here, following [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- Read MP2, AAC and WMA files, and FLAC in Ogg.
+- Read MusicBrainz recording and album IDs from files, and use them to find the exact recording and edition.
+
 ## [0.1.0] - 2026-12-27
 
 The first release. Settings and class names can still change before 1.0.

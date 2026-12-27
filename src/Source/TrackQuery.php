@@ -21,6 +21,7 @@ final readonly class TrackQuery
      * @param list<string> $featuredArtists
      * @param list<VersionType> $versions
      * @param string $country Two-letter country code.
+     * @param string|null $musicBrainzReleaseId The exact edition of the album.
      */
     public function __construct(
         public string $artist,
@@ -31,5 +32,7 @@ final readonly class TrackQuery
         public array $featuredArtists = [],
         public array $versions = [],
         public string $country = 'US',
+        public ?string $musicBrainzRecordingId = null,
+        public ?string $musicBrainzReleaseId = null,
     ) {}
 }

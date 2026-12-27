@@ -43,7 +43,7 @@ The display values are suggestions. The separate parts and the original values a
 
 Everything the package throws on purpose implements `TrackMetadataExceptionInterface`, so one `catch` covers it.
 
-Supported formats: MP3, FLAC, M4A, WAV, AIFF, Ogg Vorbis and Opus. Files are only read, never changed. See [Industry standards](docs/standards.md) for the tags and codes that are read, such as ISRC and the AES46 cart chunk.
+Supported formats: MP3, MP2, AAC, M4A, FLAC, WAV, AIFF, WMA, Opus, and Ogg with Vorbis or FLAC. Files are only read, never changed. See [Industry standards](docs/standards.md) for details of each format and the tags and codes that are read, such as ISRC and the AES46 cart chunk.
 
 ### Files from URLs
 
@@ -77,6 +77,8 @@ $result->artistImages; // Artist photos, logos and backgrounds, when TheAudioDB 
 $result->candidates; // Other possible matches, with their confidence
 $result->problems;   // Sources that could not answer, and why
 ```
+
+Files tagged with MusicBrainz IDs, by software such as MusicBrainz Picard, are matched by those IDs first.
 
 When a track has no album, the album it first came out on is preferred over collections, and artwork is chosen to match.
 

@@ -24,6 +24,7 @@ final class ContentClassifierTest extends TestCase
     #[TestWith(['id3v2', 'genre', 'Jazz', ContentType::Unknown])]
     #[TestWith(['id3v2', 'genre', 'New Wave', ContentType::Unknown])]
     #[TestWith(['id3v2', 'title', 'Commercial', ContentType::Unknown])]
+    #[TestWith(['asf', 'category', 'Jingle', ContentType::NotSong])]
     public function it_checks_category_fields_for_whole_values(string $source, string $name, string $value, ContentType $expected): void
     {
         $file = new AudioFile(AudioFormat::Wav, 1.0, [$source => [$name => [$value]]]);

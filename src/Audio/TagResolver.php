@@ -18,12 +18,14 @@ use AmpedRadio\TrackMetadata\Name\IsrcParser;
 final readonly class TagResolver
 {
     /** ID3v1 comes late because it cuts values off at 30 characters. */
-    private const array SOURCES = ['cart', 'id3v2', 'vorbiscomment', 'quicktime', 'ape', 'riff', 'id3v1', 'bext'];
+    private const array SOURCES = ['cart', 'id3v2', 'vorbiscomment', 'quicktime', 'asf', 'ape', 'riff', 'id3v1', 'bext'];
 
     private const array PLACEHOLDERS = ['unknown artist', 'unknown album', 'unknown title'];
 
     /** PlayoutONE keeps its own settings in the album field. */
     private const string PLAYOUT_DATA = '/^PlayoutONE Meta Data,/i';
+
+    private const string MUSICBRAINZ_ID = '/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i';
 
     public function __construct(
         private AudioFile $file,
@@ -87,6 +89,24 @@ final readonly class TagResolver
     }
 
     /**
+     * The recording's ID at MusicBrainz.
+     *
+     * Most tags call this the track ID. The "release track ID" is something else, and is not used.
+     */
+    public function musicBrainzRecordingId(): ?string
+    {
+        return $this->musicBrainzId(['musicbrainz recording id', 'musicbrainz_trackid', 'musicbrainz track id']);
+    }
+
+    /**
+     * The ID at MusicBrainz of the exact edition of the album.
+     */
+    public function musicBrainzReleaseId(): ?string
+    {
+        return $this->musicBrainzId(['musicbrainz_albumid', 'musicbrainz album id']);
+    }
+
+    /**
      * The first year found in any of the date fields, which use many different forms.
      */
     public function year(): ?int
@@ -124,6 +144,16 @@ final readonly class TagResolver
 
         // Some software writes 0 when it does not know.
         return new TrackPosition(number: $number === 0 ? null : $number, total: $total === 0 ? null : $total);
+    }
+
+    /**
+     * @param list<string> $names
+     */
+    private function musicBrainzId(array $names): ?string
+    {
+        $id = array_find($this->values($names), static fn(string $value): bool => preg_match(self::MUSICBRAINZ_ID, $value) === 1);
+
+        return $id === null ? null : strtolower($id);
     }
 
     /**
