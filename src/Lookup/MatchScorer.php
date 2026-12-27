@@ -85,7 +85,21 @@ final readonly class MatchScorer
         return max(
             $this->similarity($query->artist, $this->names->artist($candidate->artist)->name),
             $this->similarity($everyone, $candidate->artist),
+            $this->isCreditedIn($query->artist, $candidate->artist) ? 1.0 : 0.0,
         );
+    }
+
+    /**
+     * Whether an artist is one of the names in a longer credit, such as "Prince" in "Prince & The Revolution".
+     *
+     * This counts as a full match. Otherwise a rare copy credited to "Prince" alone would beat the well-known recording.
+     */
+    private function isCreditedIn(string $artist, string $credit): bool
+    {
+        $names = preg_split('/\s*[,;]\s*|\s+(?:&|\+|and|with)\s+/iu', $credit) ?: [];
+
+        // Similar is not enough here, or "Prince" would match "Princess & Friends".
+        return in_array($this->simplify($artist), array_map($this->simplify(...), $names), true);
     }
 
     /**

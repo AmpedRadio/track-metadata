@@ -263,6 +263,21 @@ final class TrackLookupTest extends TestCase
     }
 
     #[Test]
+    public function it_prefers_the_well_known_recording_over_a_rare_one_with_a_shorter_credit(): void
+    {
+        $source = self::createStub(SourceInterface::class);
+        $source->method('name')->willReturn('test');
+        $source->method('search')->willReturn([
+            new TrackCandidate('test', 'rare', 'Tom Petty', 'American Girl', releaseCount: 1),
+            new TrackCandidate('test', 'known', 'Tom Petty and the Heartbreakers', 'American Girl', releaseCount: 90),
+        ]);
+        $source->method('complete')->willReturnArgument(0);
+        $profiler = new MusicianProfiler(new ProfilerConfig(sources: [$source]));
+
+        self::assertSame('Tom Petty and the Heartbreakers', $profiler->lookUp($profiler->fromText('Tom Petty', 'American Girl'))->track->artist);
+    }
+
+    #[Test]
     public function it_accepts_a_custom_source(): void
     {
         $source = new class implements SourceInterface {
