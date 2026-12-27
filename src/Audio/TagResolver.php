@@ -18,7 +18,7 @@ use AmpedRadio\TrackMetadata\Name\IsrcParser;
 final readonly class TagResolver
 {
     /** ID3v1 comes late because it cuts values off at 30 characters. */
-    private const array SOURCES = ['cart', 'id3v2', 'vorbiscomment', 'quicktime', 'ape', 'riff', 'id3v1', 'bext'];
+    private const array SOURCES = ['cart', 'id3v2', 'vorbiscomment', 'quicktime', 'asf', 'ape', 'riff', 'id3v1', 'bext'];
 
     private const array PLACEHOLDERS = ['unknown artist', 'unknown album', 'unknown title'];
 

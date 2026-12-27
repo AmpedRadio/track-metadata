@@ -22,4 +22,5 @@ enum AudioFormat: string
     case OggVorbis = 'ogg-vorbis';
     case OggFlac = 'ogg-flac';
     case Opus = 'opus';
+    case Wma = 'wma';
 }

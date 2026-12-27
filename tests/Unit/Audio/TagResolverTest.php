@@ -103,6 +103,7 @@ final class TagResolverTest extends TestCase
     #[TestWith(['id3v2', 'musicbrainz recording id', 'musicbrainz album id'])]
     #[TestWith(['vorbiscomment', 'musicbrainz_trackid', 'musicbrainz_albumid'])]
     #[TestWith(['quicktime', 'musicbrainz track id', 'musicbrainz album id'])]
+    #[TestWith(['asf', 'musicbrainz track id', 'musicbrainz album id'])]
     public function it_finds_musicbrainz_ids(string $type, string $recording, string $release): void
     {
         $tags = $this->select([$type => [

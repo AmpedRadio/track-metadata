@@ -17,7 +17,7 @@ use Override;
  *
  * - Refuses anything that is not a local file, and formats this package does not support, such as video.
  * - Repairs text in WAV files, and text that is not UTF-8.
- * - Finds the MusicBrainz IDs in ID3 tags, which getID3 leaves out or mixes with other text.
+ * - Finds the MusicBrainz IDs in ID3 and Windows Media tags, which getID3 leaves out or mixes with other text.
  * - Keeps the radio data in WAV files apart from other tags, as `cart` (AES46) and `bext` (Broadcast Wave).
  *
  * A file with some damage is still accepted when its format and audio can be recognized.
@@ -113,6 +113,8 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
             $container === 'ogg' && $codec === 'vorbis' => AudioFormat::OggVorbis,
             $container === 'ogg' && $codec === 'opus' => AudioFormat::Opus,
             $container === 'ogg' && $codec === 'flac' => AudioFormat::OggFlac,
+            // Windows Media video uses the same container, and getID3 calls the oldest WMA files "asf".
+            $container === 'asf' && in_array($codec, ['wma', 'asf'], true) && ! $hasVideo => AudioFormat::Wma,
             $isMp4 && $codec === 'mp4' && ! $hasVideo => AudioFormat::M4a,
             default => throw new UnsupportedFormatException("Unsupported file format \"{$container}\": {$path}"),
         };
@@ -134,9 +136,8 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
             }
         }
 
-        foreach ($this->musicBrainzIds($info) as $name => $values) {
-            $tags['id3v2'][$name] = $values;
-        }
+        $tags['id3v2'] = [...$tags['id3v2'] ?? [], ...$this->id3MusicBrainzIds($info)];
+        $tags['asf'] = [...$tags['asf'] ?? [], ...$this->windowsMediaMusicBrainzIds($info)];
 
         // getID3 reads all WAV text as ISO-8859-1, which garbles UTF-8. Go back to the original bytes.
         foreach ($tags['riff'] ?? [] as $name => $values) {
@@ -160,7 +161,7 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
      *
      * @return array<string, list<string>>
      */
-    private function musicBrainzIds(array $info): array
+    private function id3MusicBrainzIds(array $info): array
     {
         $ids = [];
         $frames = $this->dig($info, 'id3v2', 'UFID');
@@ -181,6 +182,34 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
         }
 
         return $ids;
+    }
+
+    /**
+     * Windows Media tags name these "MusicBrainz/Track Id". The slash is replaced, to match the names in other files.
+     *
+     * @param array<mixed> $info
+     *
+     * @return array<string, list<string>>
+     */
+    private function windowsMediaMusicBrainzIds(array $info): array
+    {
+        $ids = [];
+        $fields = $this->dig($info, 'asf', 'extended_content_description_object', 'content_descriptors');
+
+        foreach (is_array($fields) ? $fields : [] as $field) {
+            $name = strtolower($this->fromUtf16($this->dig($field, 'name')));
+
+            if (str_starts_with($name, 'musicbrainz/')) {
+                $ids[str_replace('/', ' ', $name)] = $this->strings($this->fromUtf16($this->dig($field, 'value')));
+            }
+        }
+
+        return $ids;
+    }
+
+    private function fromUtf16(mixed $text): string
+    {
+        return is_string($text) ? mb_trim(mb_convert_encoding($text, 'UTF-8', 'UTF-16LE'), " \0") : '';
     }
 
     /**

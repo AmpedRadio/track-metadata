@@ -31,6 +31,7 @@ final class GetId3AudioFileReaderTest extends TestCase
         yield 'WAV' => ['tone.wav', AudioFormat::Wav, 'riff'];
         yield 'AIFF' => ['tone.aiff', AudioFormat::Aiff, 'id3v2'];
         yield 'Ogg Vorbis' => ['tone.ogg', AudioFormat::OggVorbis, 'vorbiscomment'];
+        yield 'WMA' => ['tone.wma', AudioFormat::Wma, 'asf'];
         yield 'Opus' => ['tone.opus', AudioFormat::Opus, 'vorbiscomment'];
     }
 
@@ -103,17 +104,28 @@ final class GetId3AudioFileReaderTest extends TestCase
     }
 
     #[Test]
+    public function it_finds_codes_in_wma_files(): void
+    {
+        $tags = new GetId3AudioFileReader()->read(self::FIXTURES . 'tone.wma')->tags['asf'] ?? [];
+
+        self::assertSame(['USABC9912345'], $tags['isrc'] ?? null);
+        self::assertSame(['11111111-1111-4111-8111-111111111111'], $tags['musicbrainz track id'] ?? null);
+    }
+
+    #[Test]
     public function it_reports_missing_artwork(): void
     {
         self::assertFalse(new GetId3AudioFileReader()->read(self::FIXTURES . 'tone.flac')->hasArtwork);
     }
 
     #[Test]
-    public function it_rejects_video(): void
+    #[TestWith(['video.mp4'])]
+    #[TestWith(['video.wmv'])]
+    public function it_rejects_video(string $name): void
     {
         $this->expectException(UnsupportedFormatException::class);
 
-        new GetId3AudioFileReader()->read(self::FIXTURES . 'video.mp4');
+        new GetId3AudioFileReader()->read(self::FIXTURES . $name);
     }
 
     #[Test]

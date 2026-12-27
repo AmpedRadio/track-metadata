@@ -27,6 +27,7 @@ final readonly class ContentClassifier
         'ape' => ['genre', 'grouping'],
         'vorbiscomment' => ['genre', 'grouping'],
         'quicktime' => ['genre', 'grouping'],
+        'asf' => ['genre', 'category', 'contentgroupdescription'],
         'riff' => ['genre'],
     ];
 
