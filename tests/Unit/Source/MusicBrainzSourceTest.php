@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Mavrck\MusicianProfiler\Tests\Unit\Source;
 
-use GuzzleHttp\Psr7\Response;
 use Mavrck\MusicianProfiler\Http\JsonClient;
 use Mavrck\MusicianProfiler\Link\Service;
 use Mavrck\MusicianProfiler\Name\VersionType;
@@ -79,7 +78,7 @@ final class MusicBrainzSourceTest extends TestCase
     #[Test]
     public function it_tries_the_isrc_first(): void
     {
-        $http = new FakeHttpClient(['isrc/USABC9912345' => [['recordings' => [self::RECORDING]]]]);
+        $http = new FakeHttpClient(['query=isrc%3AUSABC9912345' => [['recordings' => [self::RECORDING]]]]);
 
         self::assertCount(1, $this->source($http)->search(new TrackQuery('First', 'Test Song', isrc: 'USABC9912345')));
         self::assertCount(1, $http->requests);
@@ -88,7 +87,7 @@ final class MusicBrainzSourceTest extends TestCase
     #[Test]
     public function it_searches_by_name_when_the_isrc_is_unknown(): void
     {
-        $http = new FakeHttpClient(['isrc/' => [new Response(404)], 'recording' => [['recordings' => [self::RECORDING]]]]);
+        $http = new FakeHttpClient(['query=isrc' => [['recordings' => []]], 'query=recording' => [['recordings' => [self::RECORDING]]]]);
 
         self::assertCount(1, $this->source($http)->search(new TrackQuery('First', 'Test Song', isrc: 'USABC9912345')));
     }

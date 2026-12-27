@@ -37,19 +37,23 @@ final readonly class MusicBrainzSource implements SourceInterface
     public function search(TrackQuery $query): array
     {
         if ($query->isrc !== null) {
-            $data = $this->client->get(self::URL . "isrc/{$query->isrc}", [
-                'inc' => 'artist-credits+releases+release-groups+isrcs',
-                'fmt' => 'json',
-            ], self::INTERVAL);
-            $candidates = $this->candidates(new JsonData($data));
+            $candidates = $this->find("isrc:{$query->isrc}");
 
             if ($candidates !== []) {
                 return $candidates;
             }
         }
 
+        return $this->find($this->searchText($query));
+    }
+
+    /**
+     * @return list<TrackCandidate>
+     */
+    private function find(string $searchText): array
+    {
         return $this->candidates(new JsonData($this->client->get(self::URL . 'recording', [
-            'query' => $this->searchText($query),
+            'query' => $searchText,
             'limit' => 100,
             'fmt' => 'json',
         ], self::INTERVAL)));
