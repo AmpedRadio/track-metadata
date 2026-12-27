@@ -22,6 +22,11 @@ enum Service: string
 
     public static function fromUrl(string $url): ?self
     {
+        // Anything else, such as "javascript:", would be unsafe to show as a link.
+        if (preg_match('#^https?://#i', $url) !== 1) {
+            return null;
+        }
+
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
 
         return match (true) {

@@ -25,6 +25,7 @@ use AmpedRadio\TrackMetadata\Name\ArtistTitle;
 use AmpedRadio\TrackMetadata\Name\FilenameParser;
 use AmpedRadio\TrackMetadata\Name\IsrcParser;
 use AmpedRadio\TrackMetadata\Name\TrackNameParser;
+use AmpedRadio\TrackMetadata\Name\VersionType;
 use AmpedRadio\TrackMetadata\Source\ArtistImageSourceInterface;
 use AmpedRadio\TrackMetadata\Source\ArtworkSourceInterface;
 use AmpedRadio\TrackMetadata\Source\CachedArtistImageSource;
@@ -100,7 +101,10 @@ final readonly class TrackProfiler
         $classification = $this->classifier->classify($file);
 
         if ($classification->type === ContentType::Unknown) {
-            $classification = $this->classifier->classifyText($names->artist, $names->title);
+            $classification = $this->classifier->classifyText(
+                $this->names->tidy($names->artist ?? ''),
+                $this->names->tidy($names->title ?? ''),
+            );
         }
 
         return $this->profiles->create(
@@ -177,7 +181,7 @@ final readonly class TrackProfiler
             label: $label,
             year: $year,
             duration: $duration > 0.0 ? $duration : null,
-            classification: $this->classifier->classifyText($artist, $title),
+            classification: $this->classifier->classifyText($this->names->tidy($artist), $this->names->tidy($title)),
         );
     }
 
@@ -225,7 +229,8 @@ final readonly class TrackProfiler
         if ($title !== null) {
             $parts = $this->names->split($title);
 
-            if ($parts->artist !== null) {
+            // In "Smooth - Live", the second part is not a title.
+            if ($parts->artist !== null && VersionType::fromLabel($parts->title ?? '') === null) {
                 return $parts;
             }
         }
@@ -270,10 +275,23 @@ final readonly class TrackProfiler
 
         $sourceCache = new SourceCache($cache, ttl: $this->config->cacheTtl);
 
-        return array_map(static fn(SourceInterface|ArtworkSourceInterface|ArtistImageSourceInterface $source) => match (true) {
-            $source instanceof SourceInterface => new CachedSource($source, $sourceCache),
-            $source instanceof ArtworkSourceInterface => new CachedArtworkSource($source, $sourceCache),
-            default => new CachedArtistImageSource($source, $sourceCache),
-        }, $sources);
+        $cached = [];
+
+        // One class can do several of these jobs, and each is remembered separately.
+        foreach ($sources as $source) {
+            if ($source instanceof SourceInterface) {
+                $cached[] = new CachedSource($source, $sourceCache);
+            }
+
+            if ($source instanceof ArtworkSourceInterface) {
+                $cached[] = new CachedArtworkSource($source, $sourceCache);
+            }
+
+            if ($source instanceof ArtistImageSourceInterface) {
+                $cached[] = new CachedArtistImageSource($source, $sourceCache);
+            }
+        }
+
+        return $cached;
     }
 }

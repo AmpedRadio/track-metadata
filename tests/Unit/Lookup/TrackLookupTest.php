@@ -356,6 +356,66 @@ final class TrackLookupTest extends TestCase
         self::assertCount(2, $http->requests);
     }
 
+    #[Test]
+    #[TestWith(['Halo (Extended Mix)', null])]
+    #[TestWith(['Halo (Remastered)', 'USSM10804556'])]
+    #[TestWith(['Halo', 'USSM10804556'])]
+    public function it_only_takes_the_isrc_of_the_same_version(string $title, ?string $isrc): void
+    {
+        $http = new FakeHttpClient(['recording/main' => [self::DETAILS], 'recording?' => [self::SEARCH]]);
+        $source = new MusicBrainzSource(new JsonClient($http, 'test', 0, new FakeTimer()));
+        $profiler = new TrackProfiler(new ProfilerConfig(sources: [$source]));
+        $result = $profiler->lookUp($profiler->fromText('Beyonce', $title));
+
+        self::assertCount(1, $result->matches);
+        self::assertSame($isrc, $result->track->isrc);
+    }
+
+    #[Test]
+    public function it_gives_the_same_artwork_with_and_without_a_cache(): void
+    {
+        $source = new class implements SourceInterface, ArtworkSourceInterface {
+            #[Override]
+            public function name(): string
+            {
+                return 'both';
+            }
+
+            #[Override]
+            public function search(TrackQuery $query): array
+            {
+                return [new TrackCandidate(
+                    source: 'both',
+                    id: '1',
+                    artist: 'A',
+                    title: 'B',
+                    album: 'C',
+                    releaseGroupId: 'group',
+                    artwork: [new ArtworkLink(url: 'https://example.com/own', size: null, source: 'both')],
+                )];
+            }
+
+            #[Override]
+            public function complete(TrackCandidate $candidate): TrackCandidate
+            {
+                return $candidate;
+            }
+
+            #[Override]
+            public function artwork(string $releaseGroupId): array
+            {
+                return [new ArtworkLink(url: "https://example.com/{$releaseGroupId}", size: null, source: 'both')];
+            }
+        };
+
+        foreach ([null, new ArrayCache()] as $cache) {
+            $profiler = new TrackProfiler(new ProfilerConfig(sources: [$source]), cache: $cache);
+            $artwork = $profiler->lookUp($profiler->fromText('A', 'B'))->artwork;
+
+            self::assertSame(['https://example.com/own', 'https://example.com/group'], array_column($artwork, 'url'));
+        }
+    }
+
     /**
      * @param list<SourceType> $sources
      */

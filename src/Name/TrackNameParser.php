@@ -24,6 +24,10 @@ final readonly class TrackNameParser
 
     private const string DASH_SUFFIX = '/^(.+)\s+-\s+(.+?)$/u';
 
+    public function __construct(
+        private TextDecoder $decoder = new TextDecoder(),
+    ) {}
+
     public function artist(string $text): ParsedName
     {
         [$name, $featured] = $this->takeFeaturedArtists($this->tidy($text));
@@ -77,7 +81,7 @@ final readonly class TrackNameParser
      */
     public function creditedNames(string $credit): array
     {
-        $names = preg_split('/\s*[,;]\s*|\s+(?:&|\+|and|with)\s+/iu', $credit);
+        $names = preg_split('/\s*[,;]\s*(?:(?:&|and)\s+)?|\s+(?:&|\+|and|with)\s+/iu', $credit);
 
         return $names === false ? [$credit] : $names;
     }
@@ -96,7 +100,7 @@ final readonly class TrackNameParser
 
     public function tidy(string $text): string
     {
-        $text = mb_scrub($text, 'UTF-8');
+        $text = $this->decoder->decode($text);
 
         return mb_trim(preg_replace('/[\s\x{00}]+/u', ' ', $text) ?? $text);
     }

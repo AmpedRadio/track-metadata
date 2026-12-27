@@ -9,6 +9,7 @@ use AmpedRadio\TrackMetadata\Config\FeaturedArtistPlacement;
 use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
 use AmpedRadio\TrackMetadata\Content\ContentClassification;
 use AmpedRadio\TrackMetadata\Content\ContentType;
+use AmpedRadio\TrackMetadata\Name\TextDecoder;
 use AmpedRadio\TrackMetadata\Name\TrackNameParser;
 use AmpedRadio\TrackMetadata\Name\TrackVersion;
 
@@ -20,6 +21,7 @@ final readonly class TrackProfileFactory
     public function __construct(
         private ProfilerConfig $config,
         private TrackNameParser $names = new TrackNameParser(),
+        private TextDecoder $decoder = new TextDecoder(),
     ) {}
 
     /**
@@ -49,8 +51,8 @@ final readonly class TrackProfileFactory
             album: $this->orNull($this->names->tidy($album ?? '')),
             displayArtist: $this->displayArtist($parsedArtist->name, $featured),
             displayTitle: $this->displayTitle($parsedTitle->name, $featured, $parsedTitle->versions),
-            originalArtist: $artist ?? '',
-            originalTitle: $title ?? '',
+            originalArtist: $this->decoder->decode($artist ?? ''),
+            originalTitle: $this->decoder->decode($title ?? ''),
             featuredArtists: $featured,
             versions: $parsedTitle->versions,
             isrc: $isrc,

@@ -31,6 +31,14 @@ final readonly class JsonData
         return $text === '' ? null : $text;
     }
 
+    /**
+     * Text exactly as it was sent, for when spaces at the ends matter.
+     */
+    public function untrimmedText(): string
+    {
+        return is_string($this->data) ? $this->data : '';
+    }
+
     public function number(): ?float
     {
         return is_numeric($this->data) ? (float) $this->data : null;

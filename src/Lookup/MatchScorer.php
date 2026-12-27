@@ -18,6 +18,11 @@ final readonly class MatchScorer
 {
     private const float SIMILAR = 0.8;
 
+    private const float OTHER_NUMBER = 0.6;
+
+    /** Rules out a short title with a word added, but not a long one. */
+    private const float EXTRA_WORDS = 0.9;
+
     public function __construct(
         private TrackNameParser $names = new TrackNameParser(),
     ) {}
@@ -26,7 +31,7 @@ final readonly class MatchScorer
     {
         $artist = $this->artistSimilarity($query, $candidate);
         $title = $this->names->title($candidate->title);
-        $titleSimilarity = $this->similarity($query->title, $title->name);
+        $titleSimilarity = $this->titleSimilarity($query->title, $title->name);
 
         // The code is only trusted when a name agrees, because files can carry the wrong one.
         if ($query->isrc !== null
@@ -35,18 +40,21 @@ final readonly class MatchScorer
             return 1.0;
         }
 
-        $found = array_map(static fn(TrackVersion $version): VersionType => $version->type, $title->versions);
-        $noted = VersionType::fromLabel($candidate->note ?? '');
-
-        if ($noted !== null) {
-            $found[] = $noted;
-        }
-
         return $artist
             * $titleSimilarity
-            * $this->versionFactor($query->versions, $found)
+            * $this->versionFactor($query->versions, $this->versions($candidate))
             * $this->durationFactor($query->duration, $candidate->duration)
             * $this->albumFactor($query->album, $candidate->album);
+    }
+
+    /**
+     * Whether a candidate is the same version, such as the live one. A remaster counts as the same.
+     *
+     * @param list<VersionType> $wanted
+     */
+    public function isSameVersion(array $wanted, TrackCandidate $candidate): bool
+    {
+        return $this->versionFactor($wanted, $this->versions($candidate)) === 1.0;
     }
 
     public function areSimilar(string $first, string $second): bool
@@ -136,6 +144,41 @@ final readonly class MatchScorer
             $difference <= 45 => 0.9,
             default => 0.75,
         };
+    }
+
+    /**
+     * @return list<VersionType>
+     */
+    private function versions(TrackCandidate $candidate): array
+    {
+        $versions = array_map(
+            static fn(TrackVersion $version): VersionType => $version->type,
+            $this->names->title($candidate->title)->versions,
+        );
+        $noted = VersionType::fromLabel($candidate->note ?? '');
+
+        return $noted === null ? $versions : [...$versions, $noted];
+    }
+
+    /**
+     * Stricter than for other names, because "Pt. 1" and "Pt. 2" or "I Want You" and "I Want You Back" are different songs.
+     */
+    private function titleSimilarity(string $first, string $second): float
+    {
+        $similarity = $this->similarity($first, $second);
+        [$first, $second] = [$this->simplify($first), $this->simplify($second)];
+        $firstDigits = preg_replace('/\D+/', '', $first) ?? '';
+        $secondDigits = preg_replace('/\D+/', '', $second) ?? '';
+
+        if ($firstDigits !== '' && $secondDigits !== '' && $firstDigits !== $secondDigits) {
+            return $similarity * self::OTHER_NUMBER;
+        }
+
+        [$firstWords, $secondWords] = [explode(' ', $first), explode(' ', $second)];
+        $hasExtraWords = count($firstWords) !== count($secondWords)
+            && (array_diff($firstWords, $secondWords) === [] || array_diff($secondWords, $firstWords) === []);
+
+        return $hasExtraWords ? $similarity * self::EXTRA_WORDS : $similarity;
     }
 
     private function albumFactor(?string $wanted, ?string $found): float

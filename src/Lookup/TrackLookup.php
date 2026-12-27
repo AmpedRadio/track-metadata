@@ -66,7 +66,7 @@ final readonly class TrackLookup
             isrc: $track->isrc,
             duration: $track->duration,
             featuredArtists: $track->featuredArtists,
-            versions: array_map(static fn(TrackVersion $version): VersionType => $version->type, $track->versions),
+            versions: $this->versionTypes($track),
             country: $country,
         );
         $log = new ProblemLog();
@@ -96,6 +96,14 @@ final readonly class TrackLookup
             problems: $log->problems,
             artistImages: $artistImages,
         );
+    }
+
+    /**
+     * @return list<VersionType>
+     */
+    private function versionTypes(TrackProfile $track): array
+    {
+        return array_map(static fn(TrackVersion $version): VersionType => $version->type, $track->versions);
     }
 
     /**
@@ -185,10 +193,11 @@ final readonly class TrackLookup
         $artwork = [];
 
         foreach ($this->sources as $index => $source) {
-            $own = isset($matches[$index]) ? $matches[$index]->candidate->artwork : [];
-            $artwork[] = $source instanceof ArtworkSourceInterface && $releaseGroupId !== null
-                ? $log->attempt($source->name(), static fn(): array => $source->artwork($releaseGroupId), fallback: $own)
-                : $own;
+            $artwork[] = isset($matches[$index]) ? $matches[$index]->candidate->artwork : [];
+
+            if ($source instanceof ArtworkSourceInterface && $releaseGroupId !== null) {
+                $artwork[] = $log->attempt($source->name(), static fn(): array => $source->artwork($releaseGroupId), fallback: []);
+            }
         }
 
         return array_merge(...$artwork);
@@ -313,10 +322,15 @@ final readonly class TrackLookup
             }
         }
 
+        $versions = $this->versionTypes($track);
         [$isrc, $genre, $year] = [$track->isrc, $track->genre, $track->year ?? $original?->year];
 
         foreach ($found as $candidate) {
-            $isrc ??= array_first($candidate->isrcs);
+            // The code belongs to one exact recording, so another version's would be wrong.
+            if ($this->scorer->isSameVersion($versions, $candidate)) {
+                $isrc ??= array_first($candidate->isrcs);
+            }
+
             $genre ??= $candidate->genre;
             $year ??= $candidate->year;
         }

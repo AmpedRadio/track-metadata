@@ -19,12 +19,12 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
     /** MusicBrainz allows one call a second. */
     private const float INTERVAL = 1.1;
 
-    /** Words in a recording's note that mark a version, unless that version was asked for. */
+    /** Words in a recording's note that mark a version, with the versions they can belong to. */
     private const array VERSION_WORDS = [
-        'live' => VersionType::Live,
-        'karaoke' => VersionType::Karaoke,
-        'mix' => VersionType::Remix,
-        'demo' => VersionType::Demo,
+        'live' => [VersionType::Live],
+        'karaoke' => [VersionType::Karaoke],
+        'mix' => [VersionType::Remix, VersionType::Extended, VersionType::RadioEdit],
+        'demo' => [VersionType::Demo],
     ];
 
     public function __construct(
@@ -108,7 +108,7 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
     {
         $unwanted = array_keys(array_filter(
             self::VERSION_WORDS,
-            static fn(VersionType $type): bool => ! in_array($type, $query->versions, true),
+            static fn(array $types): bool => ! array_any($types, static fn(VersionType $type): bool => in_array($type, $query->versions, true)),
         ));
         $text = "recording:{$this->quote($query->title)} AND artist:{$this->quote($query->artist)} AND video:false";
 
@@ -128,13 +128,17 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
         $credits = $recording->get('artist-credit')->items();
 
         foreach ($credits as $credit) {
-            $artist .= $credit->get('name')->text() . $this->joinPhrase($credit);
+            $artist .= $credit->get('name')->text() . $credit->get('joinphrase')->untrimmedText();
         }
 
         if ($id === null || $title === null || $artist === '') {
             return null;
         }
 
+        $credited = array_find(
+            $credits,
+            fn(JsonData $credit): bool => $this->scorer->areSimilar($query->artist, $credit->get('name')->text() ?? ''),
+        ) ?? array_first($credits);
         $milliseconds = $recording->get('length')->number();
         $releases = $recording->get('releases')->items();
         $year = $recording->get('first-release-date')->year();
@@ -155,26 +159,12 @@ final readonly class MusicBrainzSource implements SourceInterface, LabelSourceIn
             isOriginalAlbum: $album !== null && $this->isOriginal($album, $year),
             releaseGroupId: $pictured?->get('release-group', 'id')->text(),
             releaseId: $pictured === null ? null : $this->edition($pictured, $releases, $query->country)->get('id')->text(),
-            artistId: $credits[0]->get('artist', 'id')->text(),
+            artistId: $credited?->get('artist', 'id')->text(),
             duration: $milliseconds === null ? null : $milliseconds / 1000,
             year: $year,
             isrcs: $recording->get('isrcs')->texts(),
             releaseCount: count($releases),
         );
-    }
-
-    /**
-     * Text between two artist names, such as " feat. ", where the spaces matter.
-     */
-    private function joinPhrase(JsonData $credit): string
-    {
-        $phrase = $credit->get('joinphrase')->text();
-
-        return match (true) {
-            $phrase === null => '',
-            $phrase === ',' => ', ',
-            default => " {$phrase} ",
-        };
     }
 
     /**

@@ -13,6 +13,9 @@ use Uri\Rfc3986\Uri;
  */
 final readonly class UrlPolicy
 {
+    /** A name, an IPv4 address or an IPv6 address. Encoded characters are refused. */
+    private const string HOST = '/^(?:[a-z0-9._-]+|\[[0-9a-f:.]+\])$/iD';
+
     private const array DEFAULT_PORTS = ['http' => 80, 'https' => 443];
 
     /**
@@ -50,7 +53,7 @@ final readonly class UrlPolicy
             throw new UrlNotAllowedException('URLs with a username or password are not allowed.');
         }
 
-        if ($host === null || $host === '' || ! $this->isAllowed($host, $uri->getPort(), self::DEFAULT_PORTS[$scheme])) {
+        if ($host === null || preg_match(self::HOST, $host) !== 1 || ! $this->isAllowed($host, $uri->getPort(), self::DEFAULT_PORTS[$scheme])) {
             throw new UrlNotAllowedException("The host \"{$host}\" is not in the list of allowed hosts, or uses a port that is not.");
         }
 

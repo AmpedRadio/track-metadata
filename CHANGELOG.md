@@ -28,3 +28,7 @@ Notable changes to this project are documented here, following [Keep a Changelog
 - Clean and check ISRCs passed with text.
 - Compare titles in non-Latin scripts by character, so that different songs no longer look alike.
 - Add `TrackMetadataExceptionInterface`, which every exception implements.
+- Tell apart songs whose titles differ by a number or an added word, such as "Pt. 1" and "Pt. 2".
+- Only take an ISRC from the same version of a song, and artist pictures from the artist that was searched for.
+- Read text in the older Windows encoding, and more ways of writing credits.
+- Refuse malformed hosts and links that are not web addresses.

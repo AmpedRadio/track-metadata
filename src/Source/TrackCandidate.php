@@ -20,7 +20,7 @@ final readonly class TrackCandidate
      * @param bool $isOriginalAlbum Whether the album is known to be the one the recording first came out on.
      * @param string|null $releaseGroupId The MusicBrainz ID of the album whose cover suits the track, when known.
      * @param string|null $releaseId The MusicBrainz ID of one edition of that album.
-     * @param string|null $artistId The main artist's MusicBrainz ID, when known.
+     * @param string|null $artistId The MusicBrainz ID of the artist that was searched for, or else the first one credited.
      * @param float|null $duration In seconds.
      * @param list<string> $isrcs
      * @param list<ServiceLink> $links

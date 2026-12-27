@@ -6,6 +6,7 @@ namespace AmpedRadio\TrackMetadata\Audio;
 
 use AmpedRadio\TrackMetadata\Exception\UnreadableFileException;
 use AmpedRadio\TrackMetadata\Exception\UnsupportedFormatException;
+use AmpedRadio\TrackMetadata\Name\TextDecoder;
 use getID3;
 use Override;
 
@@ -14,6 +15,10 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
     private const array CART_FIELDS = ['title', 'artist', 'cut_id', 'client_id', 'category', 'classification', 'user_defined_text'];
 
     private const array BEXT_FIELDS = ['title', 'author', 'reference'];
+
+    public function __construct(
+        private TextDecoder $decoder = new TextDecoder(),
+    ) {}
 
     #[Override]
     public function read(string $path, bool $withArtwork = false): AudioFile
@@ -107,7 +112,7 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
         // getID3 reads all WAV text as ISO-8859-1, which garbles UTF-8. Go back to the original bytes.
         foreach ($tags['riff'] ?? [] as $name => $values) {
             $tags['riff'][$name] = array_map(
-                fn(string $value): string => $this->decode(mb_convert_encoding($value, 'ISO-8859-1', 'UTF-8')),
+                fn(string $value): string => $this->decoder->decode(mb_convert_encoding($value, 'ISO-8859-1', 'UTF-8')),
                 $values,
             );
         }
@@ -147,7 +152,7 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
                 continue;
             }
 
-            $text = mb_trim($this->decode((string) $item), " \t\n\r\0\x0B");
+            $text = mb_trim($this->decoder->decode((string) $item), " \t\n\r\0\x0B");
 
             if ($text !== '') {
                 $strings[] = $text;
@@ -155,11 +160,6 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
         }
 
         return $strings;
-    }
-
-    private function decode(string $bytes): string
-    {
-        return mb_check_encoding($bytes, 'UTF-8') ? $bytes : mb_convert_encoding($bytes, 'UTF-8', 'Windows-1252');
     }
 
     /**
