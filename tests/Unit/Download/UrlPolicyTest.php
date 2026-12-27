@@ -23,9 +23,7 @@ final class UrlPolicyTest extends TestCase
     #[TestWith(['http://[::1]:8000/a.mp3'])]
     public function it_allows_listed_hosts(string $url): void
     {
-        $this->expectNotToPerformAssertions();
-
-        new UrlPolicy(self::HOSTS)->check($url);
+        self::assertSame('/a.mp3', new UrlPolicy(self::HOSTS)->check($url)->getPath());
     }
 
     #[Test]

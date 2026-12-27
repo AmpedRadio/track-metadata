@@ -6,6 +6,7 @@ namespace AmpedRadio\TrackMetadata\Source;
 
 use AmpedRadio\TrackMetadata\Link\ArtworkLink;
 use AmpedRadio\TrackMetadata\Link\ServiceLink;
+use NoDiscard;
 
 /**
  * A recording a source suggested, with its names as the source wrote them.
@@ -50,6 +51,7 @@ final readonly class TrackCandidate
      * @param list<string> $isrcs
      * @param list<ServiceLink> $links
      */
+    #[NoDiscard]
     public function withDetails(array $isrcs, array $links): self
     {
         return clone($this, ['isrcs' => $isrcs, 'links' => $links]);

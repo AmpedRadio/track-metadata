@@ -66,7 +66,7 @@ final readonly class UrlPolicy
             $allowed = strtolower($allowed);
             $target = $host;
 
-            if (preg_match('/:\d+$/', $allowed) === 1 && ! str_ends_with($allowed, ']')) {
+            if (preg_match('/:\d+$/', $allowed) === 1) {
                 $target .= ':' . ($port ?? $defaultPort);
             } elseif (! $isDefaultPort) {
                 continue;

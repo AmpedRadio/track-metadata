@@ -6,4 +6,4 @@ namespace AmpedRadio\TrackMetadata\Exception;
 
 use RuntimeException;
 
-final class DownloadFailedException extends RuntimeException {}
+final class DownloadFailedException extends RuntimeException implements TrackMetadataExceptionInterface {}

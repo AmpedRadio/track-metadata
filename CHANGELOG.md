@@ -24,3 +24,7 @@ Notable changes to this project are documented here, following [Keep a Changelog
 - Look up the record label when asked.
 - Accept a duration, year, label and ISRC along with text.
 - Keep a track's own version labels after a lookup, instead of the store's.
+- Check settings and country codes, and throw an `InvalidArgumentException` when they make no sense.
+- Clean and check ISRCs passed with text.
+- Compare titles in non-Latin scripts by character, so that different songs no longer look alike.
+- Add `TrackMetadataExceptionInterface`, which every exception implements.

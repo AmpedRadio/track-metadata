@@ -8,6 +8,7 @@ use AmpedRadio\TrackMetadata\Audio\AudioFile;
 use AmpedRadio\TrackMetadata\Content\ContentClassification;
 use AmpedRadio\TrackMetadata\Content\ContentType;
 use AmpedRadio\TrackMetadata\Name\TrackVersion;
+use NoDiscard;
 
 /**
  * A track split into its parts, with a suggested way to display it.
@@ -43,6 +44,7 @@ final readonly class TrackProfile
         public ?AudioFile $file = null,
     ) {}
 
+    #[NoDiscard]
     public function withLabel(string $label): self
     {
         return clone($this, ['label' => $label]);

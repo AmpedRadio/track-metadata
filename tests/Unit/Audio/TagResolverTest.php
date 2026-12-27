@@ -85,7 +85,9 @@ final class TagResolverTest extends TestCase
             $tags['tracktotal'] = [$total];
         }
 
-        self::assertSame($expected, $this->select(['vorbiscomment' => $tags])->trackPosition());
+        $position = $this->select(['vorbiscomment' => $tags])->trackPosition();
+
+        self::assertSame($expected, [$position->number, $position->total]);
     }
 
     #[Test]

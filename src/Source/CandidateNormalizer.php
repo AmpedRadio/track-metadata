@@ -51,35 +51,27 @@ final readonly class CandidateNormalizer
      */
     public function fromArray(mixed $data): ?TrackCandidate
     {
-        $data = new JsonData($data);
-        $source = $data->get('source')->text();
-        $id = $data->get('id')->text();
-        $artist = $data->get('artist')->text();
-        $title = $data->get('title')->text();
+        return $this->candidate(new JsonData($data));
+    }
 
-        if ($source === null || $id === null || $artist === null || $title === null) {
-            return null;
-        }
+    /**
+     * @param list<TrackCandidate> $candidates
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function candidatesToArray(array $candidates): array
+    {
+        return array_map($this->toArray(...), $candidates);
+    }
 
-        return new TrackCandidate(
-            source: $source,
-            id: $id,
-            artist: $artist,
-            title: $title,
-            note: $data->get('note')->text(),
-            album: $data->get('album')->text(),
-            isOriginalAlbum: $data->get('isOriginalAlbum')->isTrue(),
-            releaseGroupId: $data->get('releaseGroupId')->text(),
-            releaseId: $data->get('releaseId')->text(),
-            artistId: $data->get('artistId')->text(),
-            duration: $data->get('duration')->number(),
-            year: $this->integer($data->get('year')),
-            genre: $data->get('genre')->text(),
-            isrcs: array_values(array_filter(array_map(static fn(JsonData $isrc): ?string => $isrc->text(), $data->get('isrcs')->items()))),
-            links: array_values(array_filter(array_map($this->link(...), $data->get('links')->items()))),
-            artwork: $this->artworkFromArray($data->get('artwork')->items()),
-            releaseCount: $this->integer($data->get('releaseCount')) ?? 0,
-        );
+    /**
+     * @param array<mixed> $items
+     *
+     * @return list<TrackCandidate>
+     */
+    public function candidatesFromArray(array $items): array
+    {
+        return new JsonData($items)->map($this->candidate(...));
     }
 
     /**
@@ -103,10 +95,7 @@ final readonly class CandidateNormalizer
      */
     public function artworkFromArray(array $items): array
     {
-        return array_values(array_filter(array_map(
-            fn(mixed $item): ?ArtworkLink => $this->artwork($item instanceof JsonData ? $item : new JsonData($item)),
-            $items,
-        )));
+        return new JsonData($items)->map($this->artwork(...));
     }
 
     /**
@@ -130,7 +119,39 @@ final readonly class CandidateNormalizer
      */
     public function artistImagesFromArray(array $items): array
     {
-        return array_values(array_filter(array_map(fn(mixed $item): ?ArtistImage => $this->artistImage(new JsonData($item)), $items)));
+        return new JsonData($items)->map($this->artistImage(...));
+    }
+
+    private function candidate(JsonData $data): ?TrackCandidate
+    {
+        $source = $data->get('source')->text();
+        $id = $data->get('id')->text();
+        $artist = $data->get('artist')->text();
+        $title = $data->get('title')->text();
+
+        if ($source === null || $id === null || $artist === null || $title === null) {
+            return null;
+        }
+
+        return new TrackCandidate(
+            source: $source,
+            id: $id,
+            artist: $artist,
+            title: $title,
+            note: $data->get('note')->text(),
+            album: $data->get('album')->text(),
+            isOriginalAlbum: $data->get('isOriginalAlbum')->isTrue(),
+            releaseGroupId: $data->get('releaseGroupId')->text(),
+            releaseId: $data->get('releaseId')->text(),
+            artistId: $data->get('artistId')->text(),
+            duration: $data->get('duration')->number(),
+            year: $data->get('year')->integer(),
+            genre: $data->get('genre')->text(),
+            isrcs: $data->get('isrcs')->texts(),
+            links: $data->get('links')->map($this->link(...)),
+            artwork: $data->get('artwork')->map($this->artwork(...)),
+            releaseCount: $data->get('releaseCount')->integer() ?? 0,
+        );
     }
 
     private function artistImage(JsonData $data): ?ArtistImage
@@ -139,7 +160,7 @@ final readonly class CandidateNormalizer
         $url = $data->get('url')->text();
         $source = $data->get('source')->text();
 
-        return $type === null || $url === null || $source === null ? null : new ArtistImage($type, $url, $source);
+        return $type === null || $url === null || $source === null ? null : new ArtistImage(type: $type, url: $url, source: $source);
     }
 
     private function link(JsonData $data): ?ServiceLink
@@ -148,7 +169,7 @@ final readonly class CandidateNormalizer
         $url = $data->get('url')->text();
         $source = $data->get('source')->text();
 
-        return $service === null || $url === null || $source === null ? null : new ServiceLink($service, $url, $source);
+        return $service === null || $url === null || $source === null ? null : new ServiceLink(service: $service, url: $url, source: $source);
     }
 
     private function artwork(JsonData $data): ?ArtworkLink
@@ -156,13 +177,6 @@ final readonly class CandidateNormalizer
         $url = $data->get('url')->text();
         $source = $data->get('source')->text();
 
-        return $url === null || $source === null ? null : new ArtworkLink($url, $this->integer($data->get('size')), $source);
-    }
-
-    private function integer(JsonData $data): ?int
-    {
-        $number = $data->number();
-
-        return $number === null ? null : (int) $number;
+        return $url === null || $source === null ? null : new ArtworkLink(url: $url, size: $data->get('size')->integer(), source: $source);
     }
 }

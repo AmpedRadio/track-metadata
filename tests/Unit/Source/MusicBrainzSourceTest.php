@@ -123,7 +123,7 @@ final class MusicBrainzSourceTest extends TestCase
     #[Test]
     public function it_tries_the_isrc_first(): void
     {
-        $http = new FakeHttpClient(['query=isrc%3AUSABC9912345' => [['recordings' => [self::RECORDING]]]]);
+        $http = new FakeHttpClient(['query=isrc%3A%22USABC9912345%22' => [['recordings' => [self::RECORDING]]]]);
 
         self::assertCount(1, $this->source($http)->search(new TrackQuery('First', 'Test Song', isrc: 'USABC9912345')));
         self::assertCount(1, $http->requests);

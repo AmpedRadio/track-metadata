@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Tests\Unit\Http;
 
-use GuzzleHttp\Exception\ConnectException;
-use GuzzleHttp\Psr7\Request;
-use GuzzleHttp\Psr7\Response;
 use AmpedRadio\TrackMetadata\Exception\SourceUnavailableException;
 use AmpedRadio\TrackMetadata\Http\JsonClient;
 use AmpedRadio\TrackMetadata\Tests\FakeHttpClient;
 use AmpedRadio\TrackMetadata\Tests\FakeTimer;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
+use Override;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -19,6 +20,7 @@ final class JsonClientTest extends TestCase
 {
     private FakeTimer $timer;
 
+    #[Override]
     protected function setUp(): void
     {
         $this->timer = new FakeTimer();

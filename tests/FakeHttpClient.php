@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AmpedRadio\TrackMetadata\Tests;
 
 use GuzzleHttp\Psr7\Response;
+use Override;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
 use Psr\Http\Message\RequestInterface;
@@ -26,6 +27,7 @@ final class FakeHttpClient implements ClientInterface
         private array $responses,
     ) {}
 
+    #[Override]
     public function sendRequest(RequestInterface $request): ResponseInterface
     {
         $this->requests[] = $request;

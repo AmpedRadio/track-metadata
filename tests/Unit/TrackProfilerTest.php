@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Tests\Unit;
 
-use InvalidArgumentException;
 use AmpedRadio\TrackMetadata\Config\FeaturedArtistPlacement;
 use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
 use AmpedRadio\TrackMetadata\Content\ContentType;
 use AmpedRadio\TrackMetadata\Download\FileDownloaderInterface;
 use AmpedRadio\TrackMetadata\Exception\UnreadableFileException;
 use AmpedRadio\TrackMetadata\Exception\UrlNotAllowedException;
-use AmpedRadio\TrackMetadata\TrackProfiler;
 use AmpedRadio\TrackMetadata\Name\VersionType;
 use AmpedRadio\TrackMetadata\Tests\WavFile;
+use AmpedRadio\TrackMetadata\TrackProfiler;
+use InvalidArgumentException;
+use Override;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -22,11 +23,13 @@ final class TrackProfilerTest extends TestCase
 {
     private WavFile $wav;
 
+    #[Override]
     protected function setUp(): void
     {
         $this->wav = new WavFile();
     }
 
+    #[Override]
     protected function tearDown(): void
     {
         $this->wav->cleanUp();
@@ -131,6 +134,7 @@ final class TrackProfilerTest extends TestCase
         $downloader = new class implements FileDownloaderInterface {
             public string $path = '';
 
+            #[Override]
             public function download(string $url, string $path): void
             {
                 $this->path = $path;
@@ -170,7 +174,14 @@ final class TrackProfilerTest extends TestCase
     }
 
     #[Test]
-    public function it_recognises_station_ids_in_text(): void
+    public function it_only_keeps_valid_isrcs(): void
+    {
+        self::assertSame('USRC17607839', new TrackProfiler()->fromText('A', 'B', isrc: 'us-rc1-76-07839')->isrc);
+        self::assertNull(new TrackProfiler()->fromText('A', 'B', isrc: 'x OR artist:y')->isrc);
+    }
+
+    #[Test]
+    public function it_recognizes_station_ids_in_text(): void
     {
         $profiler = new TrackProfiler();
 

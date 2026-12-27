@@ -37,6 +37,16 @@ final class MatchScorerTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['おもいで', 'おもかげ'])]
+    #[TestWith(['さよなら', 'さくら'])]
+    #[TestWith(['Звезда', 'Весна'])]
+    public function it_tells_titles_in_other_scripts_apart(string $title, string $other): void
+    {
+        self::assertSame(1.0, $this->score(new TrackQuery('A', $title), 'A', $title));
+        self::assertLessThan(0.65, $this->score(new TrackQuery('A', $title), 'A', $other));
+    }
+
+    #[Test]
     public function it_prefers_the_version_that_was_asked_for(): void
     {
         $query = new TrackQuery('Queen', 'Radio Ga Ga', versions: [VersionType::Live]);

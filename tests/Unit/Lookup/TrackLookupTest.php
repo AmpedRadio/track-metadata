@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Tests\Unit\Lookup;
 
-use GuzzleHttp\Psr7\Response;
 use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
 use AmpedRadio\TrackMetadata\Content\ContentClassification;
 use AmpedRadio\TrackMetadata\Content\ContentType;
+use AmpedRadio\TrackMetadata\Exception\InvalidArgumentException;
 use AmpedRadio\TrackMetadata\Http\JsonClient;
 use AmpedRadio\TrackMetadata\Link\ArtworkLink;
 use AmpedRadio\TrackMetadata\Link\Service;
 use AmpedRadio\TrackMetadata\Lookup\LookupResult;
-use AmpedRadio\TrackMetadata\TrackProfiler;
 use AmpedRadio\TrackMetadata\Source\ArtworkSourceInterface;
 use AmpedRadio\TrackMetadata\Source\CachedArtworkSource;
 use AmpedRadio\TrackMetadata\Source\CoverArtArchiveSource;
 use AmpedRadio\TrackMetadata\Source\ItunesSource;
 use AmpedRadio\TrackMetadata\Source\MusicBrainzSource;
+use AmpedRadio\TrackMetadata\Source\SourceCache;
 use AmpedRadio\TrackMetadata\Source\SourceInterface;
 use AmpedRadio\TrackMetadata\Source\SourceType;
 use AmpedRadio\TrackMetadata\Source\TrackCandidate;
@@ -26,6 +26,9 @@ use AmpedRadio\TrackMetadata\Tests\ArrayCache;
 use AmpedRadio\TrackMetadata\Tests\FakeHttpClient;
 use AmpedRadio\TrackMetadata\Tests\FakeTimer;
 use AmpedRadio\TrackMetadata\TrackProfile;
+use AmpedRadio\TrackMetadata\TrackProfiler;
+use GuzzleHttp\Psr7\Response;
+use Override;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
@@ -112,10 +115,9 @@ final class TrackLookupTest extends TestCase
         $profiler = new TrackProfiler(new ProfilerConfig(sources: [SourceType::Itunes]), httpClient: $http);
         $jingle = new TrackProfile('A', 'B', null, 'A', 'B', classification: new ContentClassification(ContentType::NotSong));
 
-        self::assertTrue($profiler->lookUp($jingle)->skipped);
-        self::assertSame([], $http->requests);
-
+        // Nothing is prepared for a second request, so one would fail the test.
         self::assertFalse($profiler->lookUp($jingle, evenIfNotSong: true)->skipped);
+        self::assertTrue($profiler->lookUp($jingle)->skipped);
         self::assertCount(1, $http->requests);
     }
 
@@ -127,6 +129,16 @@ final class TrackLookupTest extends TestCase
 
         self::assertSame([], $profiler->lookUp($profiler->fromString('Station Name'))->matches);
         self::assertSame([], $http->requests);
+    }
+
+    #[Test]
+    public function it_refuses_a_country_that_is_not_a_code(): void
+    {
+        $profiler = new TrackProfiler(httpClient: new FakeHttpClient([]));
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $profiler->lookUp($profiler->fromText('A', 'B'), country: 'England');
     }
 
     #[Test]
@@ -231,36 +243,11 @@ final class TrackLookupTest extends TestCase
             ['known', [new ArtworkLink('https://example.com/1', 500, 'test')]],
             ['unknown', []],
         ]);
-        $cached = new CachedArtworkSource($source, $cache, 604_800);
+        $cached = new CachedArtworkSource($source, new SourceCache($cache, ttl: 604_800));
 
         self::assertEquals($cached->artwork('known'), $cached->artwork('known'));
         self::assertEquals($cached->artwork('unknown'), $cached->artwork('unknown'));
         self::assertSame([604_800, 86_400], array_values($cache->ttls));
-    }
-
-    /**
-     * @param list<SourceType> $sources
-     */
-    private function lookUpWithCovers(?Response $cover, array $sources, ?string $album = null): LookupResult
-    {
-        $search = ['recordings' => [[
-            'id' => 'main', 'title' => 'Halo', 'artist-credit' => [['name' => 'Beyoncé']], 'first-release-date' => '2008',
-            'releases' => [['title' => 'I Am', 'date' => '2008', 'release-group' => ['id' => 'group', 'primary-type' => 'Album']]],
-        ]]];
-        $http = new FakeHttpClient([
-            'itunes' => [self::ITUNES],
-            'recording/main' => [self::DETAILS],
-            'recording?' => [$search],
-            'coverartarchive.org' => $cover === null ? [] : [$cover],
-        ]);
-        $client = new JsonClient($http, 'test', 0, new FakeTimer());
-        $profiler = new TrackProfiler(new ProfilerConfig(sources: array_map(static fn(SourceType $type) => match ($type) {
-            SourceType::Itunes => new ItunesSource($client),
-            SourceType::MusicBrainz => new MusicBrainzSource($client),
-            SourceType::CoverArtArchive => new CoverArtArchiveSource($client),
-        }, $sources)));
-
-        return $profiler->lookUp($profiler->fromText('Beyonce', 'Halo', $album));
     }
 
     #[Test]
@@ -336,16 +323,19 @@ final class TrackLookupTest extends TestCase
     public function it_accepts_a_custom_source(): void
     {
         $source = new class implements SourceInterface {
+            #[Override]
             public function name(): string
             {
                 return 'mine';
             }
 
+            #[Override]
             public function search(TrackQuery $query): array
             {
                 return [new TrackCandidate('mine', '1', $query->artist, $query->title, year: 1970)];
             }
 
+            #[Override]
             public function complete(TrackCandidate $candidate): TrackCandidate
             {
                 return $candidate;
@@ -356,16 +346,6 @@ final class TrackLookupTest extends TestCase
         self::assertSame(1970, $profiler->lookUp($profiler->fromText('A', 'B'))->track->year);
     }
 
-    /**
-     * Uses both built-in sources, without really waiting between calls.
-     */
-    private function profiler(FakeHttpClient $http): TrackProfiler
-    {
-        $client = new JsonClient($http, 'test', 0, new FakeTimer());
-
-        return new TrackProfiler(new ProfilerConfig(sources: [new ItunesSource($client), new MusicBrainzSource($client)]));
-    }
-
     #[Test]
     public function it_uses_itunes_and_musicbrainz_by_default(): void
     {
@@ -374,5 +354,40 @@ final class TrackLookupTest extends TestCase
         $profiler->lookUp($profiler->fromText('A', 'B'));
 
         self::assertCount(2, $http->requests);
+    }
+
+    /**
+     * @param list<SourceType> $sources
+     */
+    private function lookUpWithCovers(?Response $cover, array $sources, ?string $album = null): LookupResult
+    {
+        $search = ['recordings' => [[
+            'id' => 'main', 'title' => 'Halo', 'artist-credit' => [['name' => 'Beyoncé']], 'first-release-date' => '2008',
+            'releases' => [['title' => 'I Am', 'date' => '2008', 'release-group' => ['id' => 'group', 'primary-type' => 'Album']]],
+        ]]];
+        $http = new FakeHttpClient([
+            'itunes' => [self::ITUNES],
+            'recording/main' => [self::DETAILS],
+            'recording?' => [$search],
+            'coverartarchive.org' => $cover === null ? [] : [$cover],
+        ]);
+        $client = new JsonClient($http, 'test', 0, new FakeTimer());
+        $profiler = new TrackProfiler(new ProfilerConfig(sources: array_map(static fn(SourceType $type) => match ($type) {
+            SourceType::Itunes => new ItunesSource($client),
+            SourceType::MusicBrainz => new MusicBrainzSource($client),
+            SourceType::CoverArtArchive => new CoverArtArchiveSource($client),
+        }, $sources)));
+
+        return $profiler->lookUp($profiler->fromText('Beyonce', 'Halo', $album));
+    }
+
+    /**
+     * Uses both built-in sources, without really waiting between calls.
+     */
+    private function profiler(FakeHttpClient $http): TrackProfiler
+    {
+        $client = new JsonClient($http, 'test', 0, new FakeTimer());
+
+        return new TrackProfiler(new ProfilerConfig(sources: [new ItunesSource($client), new MusicBrainzSource($client)]));
     }
 }

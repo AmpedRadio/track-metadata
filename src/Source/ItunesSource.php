@@ -9,6 +9,7 @@ use AmpedRadio\TrackMetadata\Http\JsonData;
 use AmpedRadio\TrackMetadata\Link\ArtworkLink;
 use AmpedRadio\TrackMetadata\Link\Service;
 use AmpedRadio\TrackMetadata\Link\ServiceLink;
+use Override;
 
 final readonly class ItunesSource implements SourceInterface
 {
@@ -17,30 +18,35 @@ final readonly class ItunesSource implements SourceInterface
     /** Apple allows about 20 calls a minute. */
     private const float INTERVAL = 3.0;
 
+    private const int SMALL_ARTWORK = 100;
+
     private const int LARGE_ARTWORK = 600;
 
     public function __construct(
         private JsonClient $client,
     ) {}
 
+    #[Override]
     public function name(): string
     {
         return SourceType::Itunes->value;
     }
 
+    #[Override]
     public function search(TrackQuery $query): array
     {
-        $data = new JsonData($this->client->get(self::URL, [
+        $data = new JsonData($this->client->get(self::URL, query: [
             'term' => "{$query->artist} {$query->title}",
             'media' => 'music',
             'entity' => 'song',
             'limit' => 25,
             'country' => $query->country,
-        ], self::INTERVAL));
+        ], interval: self::INTERVAL));
 
-        return array_values(array_filter(array_map($this->candidate(...), $data->get('results')->items())));
+        return $data->get('results')->map($this->candidate(...));
     }
 
+    #[Override]
     public function complete(TrackCandidate $candidate): TrackCandidate
     {
         return $candidate;
@@ -67,16 +73,20 @@ final readonly class ItunesSource implements SourceInterface
             title: $title,
             album: $album === null ? null : preg_replace('/ - (Single|EP)$/', '', $album),
             duration: $milliseconds === null ? null : $milliseconds / 1000,
-            year: (int) substr($song->get('releaseDate')->text() ?? '', 0, 4) ?: null,
+            year: $song->get('releaseDate')->year(),
             genre: $song->get('primaryGenreName')->text(),
-            links: $url === null ? [] : [new ServiceLink(Service::AppleMusic, $this->withoutTracking($url), $this->name())],
+            links: $url === null ? [] : [new ServiceLink(
+                service: Service::AppleMusic,
+                url: $this->withoutTracking($url),
+                source: $this->name(),
+            )],
             artwork: $this->artwork($song->get('artworkUrl100')->text()),
         );
     }
 
     private function withoutTracking(string $url): string
     {
-        return preg_replace('/[?&]uo=\d+/', '', $url) ?? $url;
+        return preg_replace('/(?<=\?)uo=\d+&|[?&]uo=\d+/', '', $url) ?? $url;
     }
 
     /**
@@ -90,9 +100,9 @@ final readonly class ItunesSource implements SourceInterface
 
         $size = self::LARGE_ARTWORK;
         $large = str_replace('/100x100bb.', "/{$size}x{$size}bb.", $url);
-        $artwork = [new ArtworkLink($url, 100, $this->name())];
+        $artwork = [new ArtworkLink(url: $url, size: self::SMALL_ARTWORK, source: $this->name())];
 
         // Apple only documents the small size, so that one is always kept.
-        return $large === $url ? $artwork : [new ArtworkLink($large, $size, $this->name()), ...$artwork];
+        return $large === $url ? $artwork : [new ArtworkLink(url: $large, size: $size, source: $this->name()), ...$artwork];
     }
 }

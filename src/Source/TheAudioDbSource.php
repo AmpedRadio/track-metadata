@@ -9,6 +9,7 @@ use AmpedRadio\TrackMetadata\Http\JsonClient;
 use AmpedRadio\TrackMetadata\Http\JsonData;
 use AmpedRadio\TrackMetadata\Link\ArtistImage;
 use AmpedRadio\TrackMetadata\Link\ArtistImageType;
+use Override;
 use SensitiveParameter;
 
 final readonly class TheAudioDbSource implements ArtistImageSourceInterface
@@ -33,29 +34,31 @@ final readonly class TheAudioDbSource implements ArtistImageSourceInterface
         private string $key,
     ) {}
 
+    #[Override]
     public function name(): string
     {
         return 'theaudiodb';
     }
 
+    #[Override]
     public function artistImages(string $artistId): array
     {
         $key = rawurlencode($this->key);
-        $data = $this->client->get(self::URL . "{$key}/artist-mb.php", ['i' => $artistId], self::INTERVAL, secret: $key);
+        $data = $this->client->get(self::URL . "{$key}/artist-mb.php", query: ['i' => $artistId], interval: self::INTERVAL, secret: $key);
 
         // An unknown artist gives an empty answer. Only a key it does not know gives "not found".
         if ($data === null) {
             throw new SourceUnavailableException('TheAudioDB did not accept the key.');
         }
 
-        $artist = new JsonData($data)->get('artists')->items()[0] ?? new JsonData(null);
+        $artist = new JsonData($data)->get('artists', 0);
         $images = [];
 
         foreach (self::IMAGES as $field => $type) {
             $url = $artist->get($field)->text();
 
             if ($url !== null) {
-                $images[] = new ArtistImage($type, $url, $this->name());
+                $images[] = new ArtistImage(type: $type, url: $url, source: $this->name());
             }
         }
 

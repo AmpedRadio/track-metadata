@@ -7,6 +7,7 @@ namespace AmpedRadio\TrackMetadata\Audio;
 use AmpedRadio\TrackMetadata\Exception\UnreadableFileException;
 use AmpedRadio\TrackMetadata\Exception\UnsupportedFormatException;
 use getID3;
+use Override;
 
 final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
 {
@@ -14,6 +15,7 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
 
     private const array BEXT_FIELDS = ['title', 'author', 'reference'];
 
+    #[Override]
     public function read(string $path, bool $withArtwork = false): AudioFile
     {
         if (preg_match('#^[a-z][a-z0-9+.-]*://#i', $path) === 1) {
@@ -67,7 +69,7 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
         $codec = $this->dig($info, 'audio', 'dataformat');
 
         if (! is_string($container) || $container === '') {
-            throw new UnreadableFileException("Not a recognised audio file: {$path}");
+            throw new UnreadableFileException("Not a recognized audio file: {$path}");
         }
 
         $isMp4 = in_array($container, ['mp4', 'quicktime'], true);
@@ -175,7 +177,10 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
 
             // getID3 can list the same picture more than once.
             if (is_string($data) && $data !== '') {
-                $artwork[md5($data)] = new EmbeddedArtwork(is_string($mimeType) ? $mimeType : 'application/octet-stream', $data);
+                $artwork[md5($data)] = new EmbeddedArtwork(
+                    mimeType: is_string($mimeType) ? $mimeType : 'application/octet-stream',
+                    data: $data,
+                );
             }
         }
 

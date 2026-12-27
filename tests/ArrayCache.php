@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace AmpedRadio\TrackMetadata\Tests;
 
 use DateInterval;
+use InvalidArgumentException;
+use Override;
 use Psr\SimpleCache\CacheInterface;
 
+/**
+ * Its parameters have no types, so that it fits every version of PSR-16.
+ */
 final class ArrayCache implements CacheInterface
 {
     /** @var array<string, mixed> */
@@ -15,12 +20,14 @@ final class ArrayCache implements CacheInterface
     /** @var array<string, int|DateInterval|null> */
     public array $ttls = [];
 
-    public function get(string $key, mixed $default = null): mixed
+    #[Override]
+    public function get($key, $default = null): mixed
     {
         return $this->values[$key] ?? $default;
     }
 
-    public function set(string $key, mixed $value, int|DateInterval|null $ttl = null): bool
+    #[Override]
+    public function set($key, $value, $ttl = null): bool
     {
         $this->values[$key] = $value;
         $this->ttls[$key] = $ttl;
@@ -28,13 +35,15 @@ final class ArrayCache implements CacheInterface
         return true;
     }
 
-    public function delete(string $key): bool
+    #[Override]
+    public function delete($key): bool
     {
         unset($this->values[$key]);
 
         return true;
     }
 
+    #[Override]
     public function clear(): bool
     {
         $this->values = [];
@@ -42,7 +51,8 @@ final class ArrayCache implements CacheInterface
         return true;
     }
 
-    public function getMultiple(iterable $keys, mixed $default = null): iterable
+    #[Override]
+    public function getMultiple($keys, $default = null): iterable
     {
         foreach ($keys as $key) {
             yield $key => $this->get($key, $default);
@@ -50,18 +60,24 @@ final class ArrayCache implements CacheInterface
     }
 
     /**
-     * @param iterable<string, mixed> $values
+     * @param iterable<mixed> $values
      */
-    public function setMultiple(iterable $values, int|DateInterval|null $ttl = null): bool
+    #[Override]
+    public function setMultiple($values, $ttl = null): bool
     {
         foreach ($values as $key => $value) {
+            if (! is_string($key)) {
+                throw new InvalidArgumentException('Cache keys must be text.');
+            }
+
             $this->set($key, $value, $ttl);
         }
 
         return true;
     }
 
-    public function deleteMultiple(iterable $keys): bool
+    #[Override]
+    public function deleteMultiple($keys): bool
     {
         foreach ($keys as $key) {
             $this->delete($key);
@@ -70,7 +86,8 @@ final class ArrayCache implements CacheInterface
         return true;
     }
 
-    public function has(string $key): bool
+    #[Override]
+    public function has($key): bool
     {
         return isset($this->values[$key]);
     }

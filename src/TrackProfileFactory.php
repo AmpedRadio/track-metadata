@@ -8,7 +8,7 @@ use AmpedRadio\TrackMetadata\Audio\AudioFile;
 use AmpedRadio\TrackMetadata\Config\FeaturedArtistPlacement;
 use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
 use AmpedRadio\TrackMetadata\Content\ContentClassification;
-use AmpedRadio\TrackMetadata\Name\ParsedName;
+use AmpedRadio\TrackMetadata\Content\ContentType;
 use AmpedRadio\TrackMetadata\Name\TrackNameParser;
 use AmpedRadio\TrackMetadata\Name\TrackVersion;
 
@@ -23,26 +23,45 @@ final readonly class TrackProfileFactory
     ) {}
 
     /**
-     * @param array{isrc?: string|null, genre?: string|null, label?: string|null, year?: int|null, duration?: float|null, trackNumber?: int|null, trackTotal?: int|null, classification?: ContentClassification, file?: AudioFile} $details
+     * @param float|null $duration In seconds.
      */
-    public function create(?string $artist, ?string $title, ?string $album, array $details = []): TrackProfile
-    {
+    public function create(
+        ?string $artist,
+        ?string $title,
+        ?string $album = null,
+        ?string $isrc = null,
+        ?string $genre = null,
+        ?string $label = null,
+        ?int $year = null,
+        ?float $duration = null,
+        ?int $trackNumber = null,
+        ?int $trackTotal = null,
+        ContentClassification $classification = new ContentClassification(ContentType::Unknown),
+        ?AudioFile $file = null,
+    ): TrackProfile {
         $parsedArtist = $this->names->artist($artist ?? '');
         $parsedTitle = $this->names->title($title ?? '');
         $featured = $this->featured($parsedArtist->name, [...$parsedArtist->featuredArtists, ...$parsedTitle->featuredArtists]);
-        $album = $this->names->tidy($album ?? '');
 
         return new TrackProfile(
-            ...$details,
             artist: $this->orNull($parsedArtist->name),
             title: $this->orNull($parsedTitle->name),
-            album: $this->orNull($album),
-            displayArtist: $this->orNull($this->display($parsedArtist->name, $featured, FeaturedArtistPlacement::WithArtist)),
-            displayTitle: $this->orNull($this->displayTitle($parsedTitle, $featured)),
+            album: $this->orNull($this->names->tidy($album ?? '')),
+            displayArtist: $this->displayArtist($parsedArtist->name, $featured),
+            displayTitle: $this->displayTitle($parsedTitle->name, $featured, $parsedTitle->versions),
             originalArtist: $artist ?? '',
             originalTitle: $title ?? '',
             featuredArtists: $featured,
             versions: $parsedTitle->versions,
+            isrc: $isrc,
+            genre: $genre,
+            label: $label,
+            year: $year,
+            duration: $duration,
+            trackNumber: $trackNumber,
+            trackTotal: $trackTotal,
+            classification: $classification,
+            file: $file,
         );
     }
 
@@ -59,25 +78,23 @@ final readonly class TrackProfileFactory
         ?string $isrc,
         ?string $genre,
         ?int $year,
-        ?string $label,
     ): TrackProfile {
-        $renamed = $this->create($artist, $title, $album);
+        $renamed = $this->create(artist: $artist, title: $title, album: $album);
         $featured = $this->featured($renamed->artist ?? '', [...$renamed->featuredArtists, ...$track->featuredArtists]);
-        $parsedTitle = new ParsedName($renamed->title ?? '', versions: $track->versions);
 
         return new TrackProfile(
             artist: $renamed->artist,
             title: $renamed->title,
             album: $renamed->album,
-            displayArtist: $this->orNull($this->display($renamed->artist ?? '', $featured, FeaturedArtistPlacement::WithArtist)),
-            displayTitle: $this->orNull($this->displayTitle($parsedTitle, $featured)),
+            displayArtist: $this->displayArtist($renamed->artist ?? '', $featured),
+            displayTitle: $this->displayTitle($renamed->title ?? '', $featured, $track->versions),
             originalArtist: $track->originalArtist,
             originalTitle: $track->originalTitle,
             featuredArtists: $featured,
-            versions: $parsedTitle->versions,
+            versions: $track->versions,
             isrc: $isrc,
             genre: $genre,
-            label: $label,
+            label: $track->label,
             year: $year,
             duration: $track->duration,
             trackNumber: $track->trackNumber,
@@ -90,21 +107,32 @@ final readonly class TrackProfileFactory
     /**
      * @param list<string> $featured
      */
-    private function displayTitle(ParsedName $title, array $featured): string
+    private function displayArtist(string $name, array $featured): ?string
     {
-        $shown = array_filter(
-            $title->versions,
-            fn(TrackVersion $version): bool => ! in_array($version->type, $this->config->hiddenVersions, true),
-        );
-        $labels = array_map(static fn(TrackVersion $version): string => " ({$version->label})", $shown);
+        return $this->orNull($this->withFeatured($name, $featured, FeaturedArtistPlacement::WithArtist));
+    }
 
-        return $this->display($title->name, $featured, FeaturedArtistPlacement::WithTitle) . implode('', $labels);
+    /**
+     * @param list<string> $featured
+     * @param list<TrackVersion> $versions
+     */
+    private function displayTitle(string $name, array $featured, array $versions): ?string
+    {
+        $title = $this->withFeatured($name, $featured, FeaturedArtistPlacement::WithTitle);
+
+        foreach ($versions as $version) {
+            if (! in_array($version->type, $this->config->hiddenVersions, true)) {
+                $title .= " ({$version->label})";
+            }
+        }
+
+        return $this->orNull($title);
     }
 
     /**
      * @param list<string> $featured
      */
-    private function display(string $name, array $featured, FeaturedArtistPlacement $placement): string
+    private function withFeatured(string $name, array $featured, FeaturedArtistPlacement $placement): string
     {
         return $name === '' || $featured === [] || $this->config->featuredArtistPlacement !== $placement
             ? $name

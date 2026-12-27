@@ -35,6 +35,8 @@ Text that mentions a station ID is marked as not a song. Change `notSongPhrases`
 
 The display values are suggestions. The separate parts and the original values are always returned, so you can make your own choices.
 
+Everything the package throws on purpose implements `TrackMetadataExceptionInterface`, so one `catch` covers it.
+
 Supported formats: MP3, FLAC, M4A, WAV, AIFF, Ogg Vorbis and Opus. Files are only read, never changed.
 
 ### Files from URLs
@@ -129,7 +131,7 @@ $profiler = new TrackProfiler(new ProfilerConfig(
 
 ```bash
 composer install
-composer check    # validate, formatting, static analysis and tests
+composer check    # validate, formatting, strict static analysis and tests
 composer format   # fix formatting
 ```
 

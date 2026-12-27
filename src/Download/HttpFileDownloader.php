@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Download;
 
+use AmpedRadio\TrackMetadata\Exception\DownloadFailedException;
 use GuzzleHttp\Client;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Psr7\Utils;
-use AmpedRadio\TrackMetadata\Exception\DownloadFailedException;
+use Override;
 use Psr\Http\Message\ResponseInterface;
 
 final readonly class HttpFileDownloader implements FileDownloaderInterface
@@ -27,6 +28,7 @@ final readonly class HttpFileDownloader implements FileDownloaderInterface
         private ClientInterface $client = new Client(),
     ) {}
 
+    #[Override]
     public function download(string $url, string $path): void
     {
         $uri = $this->policy->check($url);

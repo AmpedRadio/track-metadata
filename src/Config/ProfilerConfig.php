@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Config;
 
+use AmpedRadio\TrackMetadata\Exception\InvalidArgumentException;
 use AmpedRadio\TrackMetadata\Name\VersionType;
 use AmpedRadio\TrackMetadata\Source\ArtistImageSourceInterface;
 use AmpedRadio\TrackMetadata\Source\ArtworkSourceInterface;
@@ -53,6 +54,9 @@ final readonly class ProfilerConfig
 
     public const array DEFAULT_SONG_CATEGORIES = ['music', 'mus', 'musc', 'song', 'songs'];
 
+    /** Two-letter code of the store to search. */
+    public string $country;
+
     /**
      * @param list<VersionType> $hiddenVersions Version labels left out of the display title.
      * @param FeaturedArtistPlacement $featuredArtistPlacement Where featured artists are displayed.
@@ -71,6 +75,8 @@ final readonly class ProfilerConfig
      * @param float $maxDownloadTime The most seconds a download may take.
      * @param string|null $theAudioDbKey Your key for TheAudioDB. Adds pictures of artists when set.
      * @param string $userAgent Name your app and a way to reach you. MusicBrainz asks for this.
+     *
+     * @throws InvalidArgumentException when a setting makes no sense
      */
     public function __construct(
         public array $hiddenVersions = [VersionType::Remaster],
@@ -81,7 +87,7 @@ final readonly class ProfilerConfig
         public bool $includeEmbeddedArtwork = false,
         public array $sources = [SourceType::Itunes, SourceType::MusicBrainz, SourceType::CoverArtArchive],
         public bool $includeLabel = false,
-        public string $country = 'US',
+        string $country = 'US',
         public float $minimumConfidence = 0.8,
         public float $maxWait = 10.0,
         public int $cacheTtl = 604_800,
@@ -91,5 +97,20 @@ final readonly class ProfilerConfig
         #[SensitiveParameter]
         public ?string $theAudioDbKey = null,
         public string $userAgent = 'track-metadata',
-    ) {}
+    ) {
+        $problem = match (true) {
+            $minimumConfidence < 0.0 || $minimumConfidence > 1.0 => 'minimumConfidence must be from 0 to 1',
+            $maxWait < 0.0 => 'maxWait may not be negative',
+            $cacheTtl < 1 => 'cacheTtl must be at least 1 second',
+            $maxFileSize < 1 => 'maxFileSize must be at least 1 byte',
+            $maxDownloadTime <= 0.0 => 'maxDownloadTime must be more than 0 seconds',
+            default => null,
+        };
+
+        if ($problem !== null) {
+            throw new InvalidArgumentException("{$problem}.");
+        }
+
+        $this->country = new CountryCode($country)->value;
+    }
 }

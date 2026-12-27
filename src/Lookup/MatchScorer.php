@@ -152,9 +152,34 @@ final readonly class MatchScorer
             return 0.0;
         }
 
+        [$first, $second] = $this->asSingleBytes($first, $second);
         similar_text($first, $second, $percent);
 
         return $percent / 100;
+    }
+
+    /**
+     * Swaps every character for one byte of its own. PHP compares bytes, so without this two different
+     * Japanese or Cyrillic titles look alike, because their characters start with the same bytes.
+     *
+     * @return array{string, string}
+     */
+    private function asSingleBytes(string $first, string $second): array
+    {
+        $characters = array_values(array_unique([...mb_str_split($first), ...mb_str_split($second)]));
+
+        // One byte has room for 256 different characters, far more than any real title uses.
+        if (count($characters) > 256) {
+            return [$first, $second];
+        }
+
+        $bytes = [];
+
+        foreach ($characters as $index => $character) {
+            $bytes[$character] = chr($index % 256);
+        }
+
+        return [strtr($first, $bytes), strtr($second, $bytes)];
     }
 
     /**

@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Tests\Unit\Source;
 
-use GuzzleHttp\Exception\ConnectException;
-use GuzzleHttp\Psr7\Request;
-use GuzzleHttp\Psr7\Response;
 use AmpedRadio\TrackMetadata\Config\ProfilerConfig;
 use AmpedRadio\TrackMetadata\Exception\SourceUnavailableException;
 use AmpedRadio\TrackMetadata\Http\JsonClient;
 use AmpedRadio\TrackMetadata\Link\ArtistImage;
 use AmpedRadio\TrackMetadata\Link\ArtistImageType;
-use AmpedRadio\TrackMetadata\TrackProfiler;
 use AmpedRadio\TrackMetadata\Source\SourceInterface;
 use AmpedRadio\TrackMetadata\Source\TheAudioDbSource;
 use AmpedRadio\TrackMetadata\Source\TrackCandidate;
 use AmpedRadio\TrackMetadata\Tests\ArrayCache;
 use AmpedRadio\TrackMetadata\Tests\FakeHttpClient;
 use AmpedRadio\TrackMetadata\Tests\FakeTimer;
+use AmpedRadio\TrackMetadata\TrackProfiler;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -57,7 +57,7 @@ final class TheAudioDbSourceTest extends TestCase
     public function it_reports_a_key_that_is_not_accepted(): void
     {
         $this->expectException(SourceUnavailableException::class);
-        $this->expectExceptionMessage('did not accept the key');
+        $this->expectExceptionMessageIsOrContains('did not accept the key');
 
         $this->source(new FakeHttpClient(['theaudiodb.com' => [new Response(404)]]))->artistImages('mbid');
     }

@@ -4,50 +4,45 @@ declare(strict_types=1);
 
 namespace AmpedRadio\TrackMetadata\Source;
 
-use Psr\SimpleCache\CacheInterface;
+use Override;
 
 /**
  * Remembers what a source answered. Failures are never remembered.
  */
 final readonly class CachedSource implements SourceInterface, LabelSourceInterface
 {
-    /** Change this when the stored format changes, so that old entries are ignored. */
-    public const string PREFIX = 'track_metadata.v4.';
-
-    /** A song nobody knows today may have been added by tomorrow. */
-    public const int LONGEST_EMPTY_TTL = 86_400;
-
     public function __construct(
         private SourceInterface $source,
-        private CacheInterface $cache,
-        private int $ttl,
+        private SourceCache $cache,
         private CandidateNormalizer $normalizer = new CandidateNormalizer(),
     ) {}
 
+    #[Override]
     public function name(): string
     {
         return $this->source->name();
     }
 
+    #[Override]
     public function search(TrackQuery $query): array
     {
-        $key = $this->key('search', $query);
+        $key = $this->cache->key($this->name(), 'search', $query);
         $cached = $this->cache->get($key);
 
         if (is_array($cached)) {
-            return array_values(array_filter(array_map($this->normalizer->fromArray(...), $cached)));
+            return $this->normalizer->candidatesFromArray($cached);
         }
 
         $candidates = $this->source->search($query);
-        $ttl = $candidates === [] ? min($this->ttl, self::LONGEST_EMPTY_TTL) : $this->ttl;
-        $this->cache->set($key, array_map($this->normalizer->toArray(...), $candidates), $ttl);
+        $this->cache->set($key, $this->normalizer->candidatesToArray($candidates), isEmpty: $candidates === []);
 
         return $candidates;
     }
 
+    #[Override]
     public function complete(TrackCandidate $candidate): TrackCandidate
     {
-        $key = $this->key('complete', $candidate);
+        $key = $this->cache->key($this->name(), 'complete', $candidate);
         $cached = $this->normalizer->fromArray($this->cache->get($key));
 
         if ($cached !== null) {
@@ -55,18 +50,19 @@ final readonly class CachedSource implements SourceInterface, LabelSourceInterfa
         }
 
         $completed = $this->source->complete($candidate);
-        $this->cache->set($key, $this->normalizer->toArray($completed), $this->ttl);
+        $this->cache->set($key, $this->normalizer->toArray($completed));
 
         return $completed;
     }
 
+    #[Override]
     public function label(string $releaseId): ?string
     {
         if (! $this->source instanceof LabelSourceInterface) {
             return null;
         }
 
-        $key = $this->key('label', $releaseId);
+        $key = $this->cache->key($this->name(), 'label', $releaseId);
         $cached = $this->cache->get($key);
 
         if (is_string($cached)) {
@@ -74,16 +70,8 @@ final readonly class CachedSource implements SourceInterface, LabelSourceInterfa
         }
 
         $label = $this->source->label($releaseId);
-        $this->cache->set($key, $label ?? '', $label === null ? min($this->ttl, self::LONGEST_EMPTY_TTL) : $this->ttl);
+        $this->cache->set($key, $label ?? '', isEmpty: $label === null);
 
         return $label;
-    }
-
-    /**
-     * PSR-16 only promises to accept letters, digits, "_" and "." in keys of up to 64 characters.
-     */
-    private function key(string $action, TrackQuery|TrackCandidate|string $subject): string
-    {
-        return self::PREFIX . hash('xxh128', serialize([$this->source->name(), $action, $subject]));
     }
 }

@@ -35,7 +35,7 @@ final readonly class TrackNameParser
     {
         $original = $this->tidy($text);
         [$name, $featured] = $this->takeFeaturedArtists($original);
-        $name = preg_replace([self::FROM_A_FILM, self::SHORT_YEAR], '', $name) ?? $name;
+        $name = preg_replace(self::FROM_A_FILM, '', $name) ?? $name;
         $versions = [];
 
         $stripped = preg_replace_callback(self::BRACKETED, static function (array $match) use (&$versions): string {
@@ -62,12 +62,12 @@ final readonly class TrackNameParser
             $stripped = $match[1];
         }
 
-        $stripped = $this->tidy($stripped);
+        $stripped = $this->tidy(preg_replace(self::SHORT_YEAR, '', $stripped) ?? $stripped);
 
         // A title that is nothing but a label, such as "(Live)", is the title.
         return $stripped === ''
             ? new ParsedName($original)
-            : new ParsedName($stripped, $featured, $versions);
+            : new ParsedName(name: $stripped, featuredArtists: $featured, versions: $versions);
     }
 
     /**
@@ -77,21 +77,21 @@ final readonly class TrackNameParser
      */
     public function creditedNames(string $credit): array
     {
-        return preg_split('/\s*[,;]\s*|\s+(?:&|\+|and|with)\s+/iu', $credit) ?: [$credit];
+        $names = preg_split('/\s*[,;]\s*|\s+(?:&|\+|and|with)\s+/iu', $credit);
+
+        return $names === false ? [$credit] : $names;
     }
 
     /**
      * Splits "Artist - Title" at the first dash.
-     *
-     * @return array{artist: string|null, title: string}
      */
-    public function split(string $text): array
+    public function split(string $text): ArtistTitle
     {
-        $parts = preg_split('/\s+[-\x{2013}\x{2014}]\s+/u', $this->tidy($text), 2);
+        $text = $this->tidy($text);
 
-        return $parts !== false && count($parts) === 2 && $parts[0] !== '' && $parts[1] !== ''
-            ? ['artist' => $parts[0], 'title' => $parts[1]]
-            : ['artist' => null, 'title' => $this->tidy($text)];
+        return preg_match('/^(.+?)\s+[-\x{2013}\x{2014}]\s+(.+)$/u', $text, $match) === 1
+            ? new ArtistTitle(artist: $match[1], title: $match[2])
+            : new ArtistTitle(artist: null, title: $text);
     }
 
     public function tidy(string $text): string

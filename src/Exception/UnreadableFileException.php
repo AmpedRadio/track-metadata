@@ -6,4 +6,4 @@ namespace AmpedRadio\TrackMetadata\Exception;
 
 use RuntimeException;
 
-final class UnreadableFileException extends RuntimeException {}
+final class UnreadableFileException extends RuntimeException implements TrackMetadataExceptionInterface {}
