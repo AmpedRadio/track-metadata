@@ -1,0 +1,82 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mavrck\MusicianProfiler\Tests\Unit\Lookup;
+
+use Mavrck\MusicianProfiler\Lookup\MatchScorer;
+use Mavrck\MusicianProfiler\Name\VersionType;
+use Mavrck\MusicianProfiler\Source\TrackCandidate;
+use Mavrck\MusicianProfiler\Source\TrackQuery;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\TestCase;
+
+final class MatchScorerTest extends TestCase
+{
+    #[Test]
+    #[TestWith(['The Beatles', 'Hey Jude', 'Beatles', 'Hey Jude (Remastered 2015)'])]
+    #[TestWith(['Beyonce', 'Deja Vu', 'Beyoncé', 'Déjà Vu'])]
+    #[TestWith(['Simon and Garfunkel', 'Mrs Robinson', 'Simon & Garfunkel', 'Mrs. Robinson'])]
+    #[TestWith(['Santana', 'Smooth', 'Santana', 'Smooth (feat. Rob Thomas)'])]
+    #[TestWith(['Ed Sheeran', '÷', 'Ed Sheeran', '÷'])]
+    public function it_sees_through_spelling_differences(string $artist, string $title, string $foundArtist, string $foundTitle): void
+    {
+        self::assertSame(1.0, $this->score(new TrackQuery($artist, $title), $foundArtist, $foundTitle));
+    }
+
+    #[Test]
+    #[TestWith(['Karaoke Stars', 'Hey Jude', null])]
+    #[TestWith(['The Beatles', 'Let It Be', null])]
+    #[TestWith(['The Beatles', 'Hey Jude (Live)', null])]
+    #[TestWith(['The Beatles', 'Hey Jude (Instrumental)', null])]
+    #[TestWith(['The Beatles', 'Hey Jude', 'live, 1968-09-04: Twickenham'])]
+    public function it_puts_wrong_tracks_and_versions_below_the_default_limit(string $artist, string $title, ?string $note): void
+    {
+        self::assertLessThan(0.8, $this->score(new TrackQuery('The Beatles', 'Hey Jude'), $artist, $title, $note));
+    }
+
+    #[Test]
+    public function it_prefers_the_version_that_was_asked_for(): void
+    {
+        $query = new TrackQuery('Queen', 'Radio Ga Ga', versions: [VersionType::Live]);
+
+        self::assertSame(1.0, $this->score($query, 'Queen', 'Radio Ga Ga (Live at Wembley)'));
+        self::assertLessThan(0.8, $this->score($query, 'Queen', 'Radio Ga Ga'));
+    }
+
+    #[Test]
+    public function it_matches_a_featured_artist_credited_as_a_main_one(): void
+    {
+        $query = new TrackQuery('Santana', 'Smooth', featuredArtists: ['Rob Thomas']);
+
+        self::assertGreaterThan(0.8, $this->score($query, 'Santana & Rob Thomas', 'Smooth'));
+    }
+
+    #[Test]
+    public function it_prefers_a_closer_duration_and_album(): void
+    {
+        $query = new TrackQuery('A', 'B', album: 'Right Album', duration: 200.0);
+        $scorer = new MatchScorer();
+        $score = static fn(string $album, float $duration): float => $scorer->score($query, new TrackCandidate('x', '1', 'A', 'B', album: $album, duration: $duration));
+
+        self::assertSame(1.0, $score('Right Album', 201.0));
+        self::assertLessThan(1.0, $score('Other', 201.0));
+        self::assertLessThan($score('Right Album', 220.0), $score('Right Album', 300.0));
+    }
+
+    #[Test]
+    public function it_trusts_an_isrc_only_when_a_name_agrees(): void
+    {
+        $query = new TrackQuery('Artist', 'Song', isrc: 'USABC9912345', duration: 100.0);
+        $scorer = new MatchScorer();
+
+        self::assertSame(1.0, $scorer->score($query, new TrackCandidate('x', '1', 'Artist', 'Song', duration: 300.0, isrcs: ['USABC9912345'])));
+        self::assertLessThan(0.8, $scorer->score($query, new TrackCandidate('x', '1', 'Nobody', 'Different', isrcs: ['USABC9912345'])));
+    }
+
+    private function score(TrackQuery $query, string $artist, string $title, ?string $note = null): float
+    {
+        return new MatchScorer()->score($query, new TrackCandidate('x', '1', $artist, $title, $note));
+    }
+}

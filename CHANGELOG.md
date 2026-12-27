@@ -11,3 +11,5 @@ Notable changes to this project are documented here, following [Keep a Changelog
 - Build a track profile from a file, from artist and title text, or from an "Artist - Title" string.
 - Separate featured artists and version labels, with settings for how they are displayed.
 - Tell songs from jingles, ads and other station audio using the categories in a file.
+- Look tracks up on iTunes and MusicBrainz for better names, links, artwork and ISRCs, with a confidence score.
+- Pace calls to each service, and retry when one is busy.

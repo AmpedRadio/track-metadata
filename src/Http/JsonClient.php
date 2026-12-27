@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mavrck\MusicianProfiler\Http;
+
+use GuzzleHttp\Psr7\Request;
+use JsonException;
+use Mavrck\MusicianProfiler\Exception\SourceUnavailableException;
+use Psr\Http\Client\ClientExceptionInterface;
+use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\ResponseInterface;
+
+/**
+ * Fetches JSON while keeping to each service's pace, and waits when a service asks for it.
+ */
+final class JsonClient
+{
+    private const array RETRYABLE = [429, 502, 503, 504];
+
+    /** @var array<string, float> When each host was last called. */
+    private array $lastCalls = [];
+
+    public function __construct(
+        private readonly ClientInterface $client,
+        private readonly string $userAgent,
+        private readonly float $maxWait,
+        private readonly TimerInterface $timer = new SystemTimer(),
+    ) {}
+
+    /**
+     * @param array<string, string|int> $query
+     * @param float $interval The fewest seconds allowed between two calls to the same host.
+     *
+     * @return array<mixed>|null Null when the service has no such item.
+     *
+     * @throws SourceUnavailableException
+     */
+    public function get(string $url, array $query, float $interval): ?array
+    {
+        $request = new Request('GET', $url . '?' . http_build_query($query, encoding_type: PHP_QUERY_RFC3986), [
+            'Accept' => 'application/json',
+            'User-Agent' => $this->userAgent,
+        ]);
+        $host = $request->getUri()->getHost();
+        $waited = 0.0;
+
+        for ($attempt = 0; ; $attempt++) {
+            $this->keepPace($host, $interval);
+
+            try {
+                $response = $this->client->sendRequest($request);
+                $status = $response->getStatusCode();
+                $problem = "{$host} answered with status {$status}";
+            } catch (ClientExceptionInterface $exception) {
+                throw new SourceUnavailableException("{$host} could not be reached: {$exception->getMessage()}", previous: $exception);
+            }
+
+            if ($status === 404) {
+                return null;
+            }
+
+            if ($status === 200) {
+                return $this->decode($response, $host);
+            }
+
+            if (! in_array($status, self::RETRYABLE, true)) {
+                throw new SourceUnavailableException($problem);
+            }
+
+            $delay = max($this->retryAfter($response) ?? 0.0, min(2.0 ** $attempt, 8.0));
+
+            if ($waited + $delay > $this->maxWait) {
+                throw new SourceUnavailableException("{$problem}, and waiting longer would pass the limit of {$this->maxWait} seconds");
+            }
+
+            $this->timer->wait($delay);
+            $waited += $delay;
+        }
+    }
+
+    private function keepPace(string $host, float $interval): void
+    {
+        $remaining = ($this->lastCalls[$host] ?? 0.0) + $interval - $this->timer->now();
+
+        if ($remaining > 0) {
+            $this->timer->wait($remaining);
+        }
+
+        $this->lastCalls[$host] = $this->timer->now();
+    }
+
+    private function retryAfter(ResponseInterface $response): ?float
+    {
+        $value = $response->getHeaderLine('Retry-After');
+
+        if (is_numeric($value)) {
+            return max(0.0, (float) $value);
+        }
+
+        $time = strtotime($value);
+
+        return $time === false ? null : max(0.0, $time - $this->timer->now());
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function decode(ResponseInterface $response, string $host): array
+    {
+        try {
+            $data = json_decode((string) $response->getBody(), true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new SourceUnavailableException("{$host} returned invalid JSON", previous: $exception);
+        }
+
+        return is_array($data) ? $data : throw new SourceUnavailableException("{$host} returned unexpected JSON");
+    }
+}

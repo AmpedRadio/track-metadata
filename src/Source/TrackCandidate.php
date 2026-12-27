@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mavrck\MusicianProfiler\Source;
+
+use Mavrck\MusicianProfiler\Link\ArtworkLink;
+use Mavrck\MusicianProfiler\Link\ServiceLink;
+
+/**
+ * A recording a source suggested, with its names as the source wrote them.
+ */
+final readonly class TrackCandidate
+{
+    /**
+     * @param string $source The source's name.
+     * @param string $id The source's own ID for the recording.
+     * @param string|null $note Extra detail, such as "live, 1986-07-12: Wembley Stadium".
+     * @param bool $isOriginalAlbum Whether the album is known to be the one the recording first came out on.
+     * @param float|null $duration In seconds.
+     * @param list<string> $isrcs
+     * @param list<ServiceLink> $links
+     * @param list<ArtworkLink> $artwork
+     * @param int $releaseCount How many releases it appears on. Breaks ties between equal matches.
+     */
+    public function __construct(
+        public string $source,
+        public string $id,
+        public string $artist,
+        public string $title,
+        public ?string $note = null,
+        public ?string $album = null,
+        public bool $isOriginalAlbum = false,
+        public ?float $duration = null,
+        public ?int $year = null,
+        public ?string $genre = null,
+        public array $isrcs = [],
+        public array $links = [],
+        public array $artwork = [],
+        public int $releaseCount = 0,
+    ) {}
+
+    /**
+     * @param list<string> $isrcs
+     * @param list<ServiceLink> $links
+     */
+    public function withDetails(array $isrcs, array $links): self
+    {
+        return clone($this, ['isrcs' => $isrcs, 'links' => $links]);
+    }
+}
