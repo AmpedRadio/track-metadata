@@ -3,11 +3,17 @@ Track Metadata
 
 Builds clean track details, service links and artwork from audio files or text, for radio, streaming and now playing displays.
 
-> Early development: expect changes before the first release.
+> Early development: settings and class names can still change before version 1.0.
 
 ## Requirements
 
-- PHP 8.5+
+- PHP 8.5+ with the `ctype` and `mbstring` extensions
+
+## Installation
+
+```bash
+composer require ampedradio/track-metadata
+```
 
 ## Usage
 
