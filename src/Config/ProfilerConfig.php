@@ -6,6 +6,7 @@ namespace AmpedRadio\TrackMetadata\Config;
 
 use AmpedRadio\TrackMetadata\Exception\InvalidArgumentException;
 use AmpedRadio\TrackMetadata\Name\VersionType;
+use AmpedRadio\TrackMetadata\Recognition\RecognizerInterface;
 use AmpedRadio\TrackMetadata\Source\ArtistImageSourceInterface;
 use AmpedRadio\TrackMetadata\Source\ArtworkSourceInterface;
 use AmpedRadio\TrackMetadata\Source\SourceInterface;
@@ -81,6 +82,8 @@ final readonly class ProfilerConfig
      * @param int $maxFileSize The largest file to download, in bytes.
      * @param float $maxDownloadTime The most seconds a download may take.
      * @param string|null $theAudioDbKey Your key for TheAudioDB. Adds pictures of artists when set.
+     * @param string|null $auddToken Your token for AudD. Lets `recognize()` identify songs by their sound.
+     * @param RecognizerInterface|null $recognizer Your own way to identify songs by their sound, instead of AudD.
      * @param string $userAgent Name your app and a way to reach you. MusicBrainz asks for this.
      *
      * @throws InvalidArgumentException when a setting makes no sense
@@ -103,6 +106,9 @@ final readonly class ProfilerConfig
         public float $maxDownloadTime = 60.0,
         #[SensitiveParameter]
         public ?string $theAudioDbKey = null,
+        #[SensitiveParameter]
+        public ?string $auddToken = null,
+        public ?RecognizerInterface $recognizer = null,
         public string $userAgent = 'track-metadata',
     ) {
         $problem = match (true) {

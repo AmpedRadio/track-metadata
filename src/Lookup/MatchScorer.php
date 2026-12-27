@@ -82,6 +82,22 @@ final readonly class MatchScorer
     }
 
     /**
+     * Whether two names are the same apart from case, accents and punctuation.
+     */
+    public function areSameName(string $first, string $second): bool
+    {
+        return $this->simplify($first) === $this->simplify($second);
+    }
+
+    /**
+     * Whether a candidate is by the artist that was asked for, or credits them.
+     */
+    public function areSameArtist(TrackQuery $query, TrackCandidate $candidate): bool
+    {
+        return $this->artistSimilarity($query, $candidate) >= self::SIMILAR;
+    }
+
+    /**
      * Ignores edition names, so "Supernatural (Legacy Edition)" is the same album as "Supernatural".
      */
     public function isSameAlbum(string $first, string $second): bool

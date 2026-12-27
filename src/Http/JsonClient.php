@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace AmpedRadio\TrackMetadata\Http;
 
 use AmpedRadio\TrackMetadata\Exception\SourceUnavailableException;
+use GuzzleHttp\Psr7\MultipartStream;
 use GuzzleHttp\Psr7\Request;
 use JsonException;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Client\ClientInterface;
+use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 use SensitiveParameter;
 use Throwable;
@@ -49,7 +51,43 @@ final class JsonClient
     public function get(#[SensitiveParameter] string $url, array $query, float $interval, #[SensitiveParameter] ?string $secret = null): ?array
     {
         $response = $this->send(
-            url: $url . '?' . http_build_query($query, encoding_type: PHP_QUERY_RFC3986),
+            request: new Request('GET', $url . '?' . http_build_query($query, encoding_type: PHP_QUERY_RFC3986)),
+            interval: $interval,
+            secret: $secret,
+        );
+
+        return $response === null ? null : $this->decode($response, (string) parse_url($url, PHP_URL_HOST));
+    }
+
+    /**
+     * Sends a file together with form fields.
+     *
+     * @param array<string, string> $fields
+     * @param string $content The content of the file.
+     * @param string|null $secret Part of the request to keep out of error messages, such as a key.
+     *
+     * @return array<mixed>|null Null when the service has no such item.
+     *
+     * @throws SourceUnavailableException
+     */
+    public function postFile(
+        string $url,
+        #[SensitiveParameter]
+        array $fields,
+        string $filename,
+        string $content,
+        float $interval = 0.0,
+        #[SensitiveParameter]
+        ?string $secret = null,
+    ): ?array {
+        $parts = array_map(
+            static fn(string $name, string $value): array => ['name' => $name, 'contents' => $value],
+            array_keys($fields),
+            array_values($fields),
+        );
+        $body = new MultipartStream([...$parts, ['name' => 'file', 'contents' => $content, 'filename' => $filename]]);
+        $response = $this->send(
+            request: new Request('POST', $url, ['Content-Type' => "multipart/form-data; boundary={$body->getBoundary()}"], $body),
             interval: $interval,
             secret: $secret,
         );
@@ -64,7 +102,7 @@ final class JsonClient
      */
     public function exists(string $url, float $interval = 0.0): bool
     {
-        return $this->send($url, $interval, accepted: [200, 301, 302, 303, 307, 308]) !== null;
+        return $this->send(new Request('GET', $url), $interval, accepted: [200, 301, 302, 303, 307, 308]) !== null;
     }
 
     /**
@@ -74,16 +112,13 @@ final class JsonClient
      */
     private function send(
         #[SensitiveParameter]
-        string $url,
+        RequestInterface $request,
         float $interval,
         array $accepted = [200],
         #[SensitiveParameter]
         ?string $secret = null,
     ): ?ResponseInterface {
-        $request = new Request('GET', $url, [
-            'Accept' => 'application/json',
-            'User-Agent' => $this->userAgent,
-        ]);
+        $request = $request->withHeader('Accept', 'application/json')->withHeader('User-Agent', $this->userAgent);
         $host = $request->getUri()->getHost();
         $waited = 0.0;
 
@@ -91,6 +126,8 @@ final class JsonClient
             $this->keepPace($host, $interval);
 
             try {
+                // A second try has to send the body from the start again.
+                $request->getBody()->rewind();
                 $response = $this->client->sendRequest($request);
                 $status = $response->getStatusCode();
                 $problem = "{$host} answered with status {$status}";
