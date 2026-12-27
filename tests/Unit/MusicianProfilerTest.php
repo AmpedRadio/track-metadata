@@ -8,6 +8,9 @@ use InvalidArgumentException;
 use Mavrck\MusicianProfiler\Config\FeaturedArtistPlacement;
 use Mavrck\MusicianProfiler\Config\ProfilerConfig;
 use Mavrck\MusicianProfiler\Content\ContentType;
+use Mavrck\MusicianProfiler\Download\FileDownloaderInterface;
+use Mavrck\MusicianProfiler\Exception\UnreadableFileException;
+use Mavrck\MusicianProfiler\Exception\UrlNotAllowedException;
 use Mavrck\MusicianProfiler\MusicianProfiler;
 use Mavrck\MusicianProfiler\Name\VersionType;
 use Mavrck\MusicianProfiler\Tests\WavFile;
@@ -120,6 +123,41 @@ final class MusicianProfilerTest extends TestCase
 
         self::assertSame('Feeling Good', $track->title);
         self::assertSame($artist, $track->artist);
+    }
+
+    #[Test]
+    public function it_profiles_a_downloaded_file_and_deletes_it(): void
+    {
+        $downloader = new class implements FileDownloaderInterface {
+            public string $path = '';
+
+            public function download(string $url, string $path): void
+            {
+                $this->path = $path;
+                str_contains($url, 'bad') ? file_put_contents($path, 'not audio') : new WavFile()->create(path: $path);
+            }
+        };
+        $profiler = new MusicianProfiler(downloader: $downloader);
+        $track = $profiler->fromUrl('https://example.com/Nina%20Simone%20-%20Feeling%20Good.wav?token=1');
+
+        self::assertSame('Nina Simone', $track->artist);
+        self::assertSame('Feeling Good', $track->title);
+        self::assertFileDoesNotExist($downloader->path);
+
+        try {
+            $profiler->fromUrl('https://example.com/bad.mp3');
+            self::fail('Expected the file to be refused.');
+        } catch (UnreadableFileException) {
+            self::assertFileDoesNotExist($downloader->path);
+        }
+    }
+
+    #[Test]
+    public function it_fetches_from_no_host_by_default(): void
+    {
+        $this->expectException(UrlNotAllowedException::class);
+
+        new MusicianProfiler()->fromUrl('http://localhost/song.mp3');
     }
 
     #[Test]

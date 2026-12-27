@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mavrck\MusicianProfiler\Download;
+
+use GuzzleHttp\Psr7\StreamDecoratorTrait;
+use Mavrck\MusicianProfiler\Exception\DownloadFailedException;
+use Psr\Http\Message\StreamInterface;
+
+/**
+ * Stops a download as soon as it is too large, whatever size the server claimed.
+ */
+final class SizeLimitedStream implements StreamInterface
+{
+    use StreamDecoratorTrait;
+
+    private int $written = 0;
+
+    public function __construct(
+        private StreamInterface $stream,
+        private readonly int $limit,
+    ) {}
+
+    public function write(string $string): int
+    {
+        $this->written += strlen($string);
+
+        if ($this->written > $this->limit) {
+            throw new DownloadFailedException("The file is larger than the limit of {$this->limit} bytes.");
+        }
+
+        return $this->stream->write($string);
+    }
+}

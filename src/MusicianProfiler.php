@@ -20,6 +20,11 @@ use Mavrck\MusicianProfiler\Audio\AudioFileReaderInterface;
 use Mavrck\MusicianProfiler\Audio\GetId3AudioFileReader;
 use Mavrck\MusicianProfiler\Audio\TagResolver;
 use Mavrck\MusicianProfiler\Config\ProfilerConfig;
+use Mavrck\MusicianProfiler\Download\FileDownloaderInterface;
+use Mavrck\MusicianProfiler\Download\HttpFileDownloader;
+use Mavrck\MusicianProfiler\Download\UrlPolicy;
+use Mavrck\MusicianProfiler\Exception\DownloadFailedException;
+use Mavrck\MusicianProfiler\Exception\UrlNotAllowedException;
 use Mavrck\MusicianProfiler\Content\ContentClassifier;
 use Mavrck\MusicianProfiler\Exception\UnreadableFileException;
 use Mavrck\MusicianProfiler\Exception\UnsupportedFormatException;
@@ -36,14 +41,23 @@ final readonly class MusicianProfiler
 
     private TrackLookup $lookup;
 
+    private FileDownloaderInterface $downloader;
+
     public function __construct(
         private ProfilerConfig $config = new ProfilerConfig(),
         private AudioFileReaderInterface $reader = new GetId3AudioFileReader(),
         ?ClientInterface $httpClient = null,
         ?CacheInterface $cache = null,
+        ?FileDownloaderInterface $downloader = null,
     ) {
         $this->names = new TrackNameParser();
         $this->filenames = new FilenameParser($this->names);
+        $this->downloader = $downloader ?? new HttpFileDownloader(
+            new UrlPolicy($config->allowedHosts),
+            $config->maxFileSize,
+            $config->maxDownloadTime,
+            $config->userAgent,
+        );
         $this->profiles = new TrackProfileFactory($config, $this->names);
         $this->lookup = new TrackLookup($config, $this->sources($httpClient, $cache), $this->profiles);
     }
@@ -76,6 +90,35 @@ final readonly class MusicianProfiler
                 'file' => $file,
             ],
         );
+    }
+
+    /**
+     * Downloads a file to a temporary place, reads it and deletes it again.
+     *
+     * Only hosts listed in the config's allowedHosts can be used, and none are by default.
+     *
+     * @param string|null $originalFilename The file's real name, when the URL does not end with it.
+     *
+     * @throws UrlNotAllowedException
+     * @throws DownloadFailedException
+     * @throws UnreadableFileException
+     * @throws UnsupportedFormatException
+     */
+    public function fromUrl(string $url, ?string $originalFilename = null): TrackProfile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'profiler-');
+
+        if ($path === false) {
+            throw new DownloadFailedException('A temporary file could not be created.');
+        }
+
+        try {
+            $this->downloader->download($url, $path);
+
+            return $this->fromFile($path, $originalFilename ?? rawurldecode(basename((string) parse_url($url, PHP_URL_PATH))));
+        } finally {
+            unlink($path);
+        }
     }
 
     public function fromText(string $artist, string $title, ?string $album = null): TrackProfile

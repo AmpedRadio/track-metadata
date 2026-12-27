@@ -34,6 +34,24 @@ The display values are suggestions. The separate parts and the original values a
 
 Supported formats: MP3, FLAC, M4A, WAV, AIFF, Ogg Vorbis and Opus. Files are only read, never changed.
 
+### Files from URLs
+
+```php
+$profiler = new MusicianProfiler(new ProfilerConfig(
+    allowedHosts: ['cdn.example.com', '*.my-station.example'],
+));
+
+$track = $profiler->fromUrl('https://cdn.example.com/music/song.flac');
+```
+
+No host is allowed until you list it, and redirects to other hosts are refused. The file is deleted once it has been read.
+
+- `*.example.com` allows every subdomain, but not `example.com` itself.
+- Other ports must be listed, such as `localhost:8000`.
+- `maxFileSize` is 200 MB and `maxDownloadTime` is 60 seconds by default.
+
+List only hosts you trust. If visitors can submit URLs, do not list `localhost` or internal hosts, because that would let them reach private services.
+
 ### Online lookups
 
 ```php

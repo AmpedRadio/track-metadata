@@ -17,7 +17,7 @@ final readonly class GetId3AudioFileReader implements AudioFileReaderInterface
     public function read(string $path, bool $withArtwork = false): AudioFile
     {
         if (preg_match('#^[a-z][a-z0-9+.-]*://#i', $path) === 1) {
-            throw new UnreadableFileException("Only local files can be read, got: {$path}");
+            throw new UnreadableFileException("Only local files can be read, use fromUrl() for URLs: {$path}");
         }
 
         if (! is_file($path) || ! is_readable($path)) {
