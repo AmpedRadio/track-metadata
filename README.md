@@ -135,6 +135,10 @@ composer check    # validate, formatting, strict static analysis and tests
 composer format   # fix formatting
 ```
 
+## Security
+
+See [SECURITY.md](SECURITY.md) to report a problem privately, and for advice on using the package safely.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
