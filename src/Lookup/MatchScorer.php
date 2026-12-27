@@ -1,0 +1,137 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Mavrck\MusicianProfiler\Lookup;
+
+use Mavrck\MusicianProfiler\Name\TrackNameParser;
+use Mavrck\MusicianProfiler\Name\TrackVersion;
+use Mavrck\MusicianProfiler\Name\VersionType;
+use Mavrck\MusicianProfiler\Source\TrackCandidate;
+use Mavrck\MusicianProfiler\Source\TrackQuery;
+use Normalizer;
+
+/**
+ * Decides how likely it is that a candidate is the track being looked for.
+ */
+final readonly class MatchScorer
+{
+    private const float SIMILAR = 0.8;
+
+    public function __construct(
+        private TrackNameParser $names = new TrackNameParser(),
+    ) {}
+
+    public function score(TrackQuery $query, TrackCandidate $candidate): float
+    {
+        $artist = $this->artistSimilarity($query, $candidate);
+        $title = $this->names->title($candidate->title);
+        $titleSimilarity = $this->similarity($query->title, $title->name);
+
+        // The code is only trusted when a name agrees, because files can carry the wrong one.
+        if ($query->isrc !== null
+            && in_array($query->isrc, $candidate->isrcs, true)
+            && max($artist, $titleSimilarity) >= self::SIMILAR) {
+            return 1.0;
+        }
+
+        $found = array_map(static fn(TrackVersion $version): VersionType => $version->type, $title->versions);
+        $noted = VersionType::fromLabel($candidate->note ?? '');
+
+        if ($noted !== null) {
+            $found[] = $noted;
+        }
+
+        return $artist
+            * $titleSimilarity
+            * $this->versionFactor($query->versions, $found)
+            * $this->durationFactor($query->duration, $candidate->duration)
+            * $this->albumFactor($query->album, $candidate->album);
+    }
+
+    public function areSimilar(string $first, string $second): bool
+    {
+        return $this->similarity($first, $second) >= self::SIMILAR;
+    }
+
+    private function artistSimilarity(TrackQuery $query, TrackCandidate $candidate): float
+    {
+        $everyone = implode(' ', [$query->artist, ...$query->featuredArtists]);
+
+        return max(
+            $this->similarity($query->artist, $this->names->artist($candidate->artist)->name),
+            $this->similarity($everyone, $candidate->artist),
+        );
+    }
+
+    /**
+     * @param list<VersionType> $wanted
+     * @param list<VersionType> $found
+     */
+    private function versionFactor(array $wanted, array $found): float
+    {
+        $factor = 1.0;
+
+        foreach (VersionType::cases() as $type) {
+            if (in_array($type, $wanted, true) !== in_array($type, $found, true)) {
+                $factor = min($factor, match ($type) {
+                    VersionType::Remaster => 1.0,
+                    VersionType::RadioEdit => 0.95,
+                    VersionType::Extended => 0.9,
+                    default => 0.6,
+                });
+            }
+        }
+
+        return $factor;
+    }
+
+    private function durationFactor(?float $wanted, ?float $found): float
+    {
+        if ($wanted === null || $found === null) {
+            return 1.0;
+        }
+
+        $difference = abs($wanted - $found);
+
+        return match (true) {
+            $difference <= 5 => 1.0,
+            $difference <= 15 => 0.97,
+            $difference <= 45 => 0.9,
+            default => 0.75,
+        };
+    }
+
+    private function albumFactor(?string $wanted, ?string $found): float
+    {
+        return $wanted === null || $found === null || $this->areSimilar($wanted, $found) ? 1.0 : 0.97;
+    }
+
+    private function similarity(string $first, string $second): float
+    {
+        $first = $this->simplify($first);
+        $second = $this->simplify($second);
+
+        if ($first === '' || $second === '') {
+            return 0.0;
+        }
+
+        similar_text($first, $second, $percent);
+
+        return $percent / 100;
+    }
+
+    /**
+     * Ignores case, accents, punctuation and a leading "The". Text made only of symbols is kept.
+     */
+    private function simplify(string $text): string
+    {
+        $decomposed = Normalizer::normalize($text, Normalizer::FORM_D);
+        $text = mb_strtolower(is_string($decomposed) ? $decomposed : $text);
+        $text = str_replace('&', ' and ', $text);
+        $plain = preg_replace(['/\p{Mn}+/u', '/[\'’`.]/u', '/[^\p{L}\p{N}]+/u', '/^ ?the /u'], ['', '', ' ', ''], $text) ?? $text;
+        $plain = trim($plain);
+
+        return $plain === '' ? trim($text) : $plain;
+    }
+}

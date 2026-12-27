@@ -5,20 +5,24 @@ declare(strict_types=1);
 namespace Mavrck\MusicianProfiler;
 
 use InvalidArgumentException;
-use Mavrck\MusicianProfiler\Audio\AudioFile;
+use Mavrck\MusicianProfiler\Source\SourceType;
+use Mavrck\MusicianProfiler\Source\SourceInterface;
+use Mavrck\MusicianProfiler\Source\MusicBrainzSource;
+use Mavrck\MusicianProfiler\Source\ItunesSource;
+use Mavrck\MusicianProfiler\Lookup\TrackLookup;
+use Mavrck\MusicianProfiler\Lookup\LookupResult;
+use Mavrck\MusicianProfiler\Http\JsonClient;
+use Psr\Http\Client\ClientInterface;
+use GuzzleHttp\Client;
 use Mavrck\MusicianProfiler\Audio\AudioFileReaderInterface;
 use Mavrck\MusicianProfiler\Audio\GetId3AudioFileReader;
 use Mavrck\MusicianProfiler\Audio\TagResolver;
-use Mavrck\MusicianProfiler\Config\FeaturedArtistPlacement;
 use Mavrck\MusicianProfiler\Config\ProfilerConfig;
-use Mavrck\MusicianProfiler\Content\ContentClassification;
 use Mavrck\MusicianProfiler\Content\ContentClassifier;
 use Mavrck\MusicianProfiler\Exception\UnreadableFileException;
 use Mavrck\MusicianProfiler\Exception\UnsupportedFormatException;
 use Mavrck\MusicianProfiler\Name\FilenameParser;
-use Mavrck\MusicianProfiler\Name\ParsedName;
 use Mavrck\MusicianProfiler\Name\TrackNameParser;
-use Mavrck\MusicianProfiler\Name\TrackVersion;
 
 final readonly class MusicianProfiler
 {
@@ -26,12 +30,19 @@ final readonly class MusicianProfiler
 
     private FilenameParser $filenames;
 
+    private TrackProfileFactory $profiles;
+
+    private TrackLookup $lookup;
+
     public function __construct(
         private ProfilerConfig $config = new ProfilerConfig(),
         private AudioFileReaderInterface $reader = new GetId3AudioFileReader(),
+        ?ClientInterface $httpClient = null,
     ) {
         $this->names = new TrackNameParser();
         $this->filenames = new FilenameParser($this->names);
+        $this->profiles = new TrackProfileFactory($config, $this->names);
+        $this->lookup = new TrackLookup($config, $this->sources($httpClient), $this->profiles);
     }
 
     /**
@@ -47,7 +58,7 @@ final readonly class MusicianProfiler
         [$artist, $title] = $this->fillGaps($tags->artist(), $tags->title(), $originalFilename ?? $path);
         [$trackNumber, $trackTotal] = $tags->trackPosition();
 
-        return $this->build(
+        return $this->profiles->create(
             artist: $artist,
             title: $title,
             album: $tags->album(),
@@ -70,7 +81,7 @@ final readonly class MusicianProfiler
             throw new InvalidArgumentException('Both an artist and a title are required.');
         }
 
-        return $this->build($artist, $title, $album);
+        return $this->profiles->create($artist, $title, $album);
     }
 
     /**
@@ -84,7 +95,7 @@ final readonly class MusicianProfiler
 
         $parts = $this->names->split($text);
 
-        return $this->build($parts['artist'], $parts['title'], null);
+        return $this->profiles->create($parts['artist'], $parts['title'], null);
     }
 
     /**
@@ -117,71 +128,33 @@ final readonly class MusicianProfiler
     }
 
     /**
-     * @param array{isrc?: string|null, genre?: string|null, label?: string|null, year?: int|null, trackNumber?: int|null, trackTotal?: int|null, classification?: ContentClassification, file?: AudioFile} $details
-     */
-    private function build(?string $artist, ?string $title, ?string $album, array $details = []): TrackProfile
-    {
-        $parsedArtist = $this->names->artist($artist ?? '');
-        $parsedTitle = $this->names->title($title ?? '');
-        $featured = $this->unique([...$parsedArtist->featuredArtists, ...$parsedTitle->featuredArtists]);
-        $album = $this->names->tidy($album ?? '');
-
-        return new TrackProfile(
-            ...$details,
-            artist: $this->orNull($parsedArtist->name),
-            title: $this->orNull($parsedTitle->name),
-            album: $this->orNull($album),
-            displayArtist: $this->orNull($this->display($parsedArtist->name, $featured, FeaturedArtistPlacement::WithArtist)),
-            displayTitle: $this->orNull($this->displayTitle($parsedTitle, $featured)),
-            originalArtist: $artist ?? '',
-            originalTitle: $title ?? '',
-            featuredArtists: $featured,
-            versions: $parsedTitle->versions,
-        );
-    }
-
-    /**
-     * @param list<string> $featured
-     */
-    private function displayTitle(ParsedName $title, array $featured): string
-    {
-        $shown = array_filter(
-            $title->versions,
-            fn(TrackVersion $version): bool => ! in_array($version->type, $this->config->hiddenVersions, true),
-        );
-        $labels = array_map(static fn(TrackVersion $version): string => " ({$version->label})", $shown);
-
-        return $this->display($title->name, $featured, FeaturedArtistPlacement::WithTitle) . implode('', $labels);
-    }
-
-    /**
-     * @param list<string> $featured
-     */
-    private function display(string $name, array $featured, FeaturedArtistPlacement $placement): string
-    {
-        return $name === '' || $featured === [] || $this->config->featuredArtistPlacement !== $placement
-            ? $name
-            : $name . ' feat. ' . implode(', ', $featured);
-    }
-
-    /**
-     * @param list<string> $names
+     * Looks a track up online, to improve its names and find links and artwork.
      *
-     * @return list<string>
+     * A source that is unavailable is reported in the result, not thrown.
+     *
+     * @param string|null $country Two-letter code of the store to search, instead of the configured one.
+     * @param bool $evenIfNotSong Look up jingles, ads and the like too.
      */
-    private function unique(array $names): array
+    public function lookUp(TrackProfile $track, ?string $country = null, bool $evenIfNotSong = false): LookupResult
     {
-        $unique = [];
-
-        foreach ($names as $name) {
-            $unique[mb_strtolower($name)] ??= $name;
-        }
-
-        return array_values($unique);
+        return $this->lookup->find($track, $country, $evenIfNotSong);
     }
 
-    private function orNull(string $text): ?string
+    /**
+     * @return list<SourceInterface>
+     */
+    private function sources(?ClientInterface $httpClient): array
     {
-        return $text === '' ? null : $text;
+        $client = new JsonClient(
+            $httpClient ?? new Client(['timeout' => 10, 'connect_timeout' => 5]),
+            $this->config->userAgent,
+            $this->config->maxWait,
+        );
+
+        return array_map(static fn(SourceType|SourceInterface $source): SourceInterface => match ($source) {
+            SourceType::Itunes => new ItunesSource($client),
+            SourceType::MusicBrainz => new MusicBrainzSource($client),
+            default => $source,
+        }, $this->config->sources);
     }
 }

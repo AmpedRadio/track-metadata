@@ -3,7 +3,7 @@ MusicianProfiler
 
 Builds a comprehensive musician profile from a number of online sources.
 
-> Early development: files and text can be profiled, but no online sources are implemented yet.
+> Early development: expect changes before the first release.
 
 ## Requirements
 
@@ -34,6 +34,31 @@ The display values are suggestions. The separate parts and the original values a
 
 Supported formats: MP3, FLAC, M4A, WAV, AIFF, Ogg Vorbis and Opus. Files are only read, never changed.
 
+### Online lookups
+
+```php
+$result = $profiler->lookUp($track);
+
+$result->track;      // The profile, with names improved and gaps filled
+$result->original;   // The profile before the lookup
+$result->confidence; // 0 to 1
+$result->links;      // One link per service, such as Spotify or Apple Music
+$result->artwork;    // Artwork URLs, the suggested one first
+$result->candidates; // Other possible matches, with their confidence
+$result->problems;   // Sources that could not answer, and why
+```
+
+Links and artwork are only returned for matches at or above `minimumConfidence`. Files marked as not a song are skipped unless you pass `evenIfNotSong: true`. Use `country: 'GB'` to search another country's store for one lookup.
+
+| Source | Good for | Needs a key | Terms to know |
+|---|---|---|---|
+| iTunes Search | Apple Music links, artwork, genre | No | About 20 calls a minute. Artwork must promote the music and sit near an Apple badge |
+| MusicBrainz | ISRCs, original names, links to other services | No | 1 call a second. Commercial use needs a [MetaBrainz plan](https://metabrainz.org/supporters/account-type) |
+
+You are responsible for following each service's terms. Set `userAgent` to your app's name and a way to reach you, because MusicBrainz asks for it.
+
+A busy source is retried for up to `maxWait` seconds per request, so a lookup can take a while. Run it in the background when someone is waiting. Calls are paced within one PHP process only.
+
 ### Configuration
 
 Pass a `ProfilerConfig` to change one or more settings. Anything you leave out keeps its default.
@@ -42,14 +67,22 @@ Pass a `ProfilerConfig` to change one or more settings. Anything you leave out k
 use Mavrck\MusicianProfiler\Config\ProfilerConfig;
 use Mavrck\MusicianProfiler\Config\FeaturedArtistPlacement;
 use Mavrck\MusicianProfiler\Name\VersionType;
+use Mavrck\MusicianProfiler\Source\SourceType;
 
 $profiler = new MusicianProfiler(new ProfilerConfig(
     hiddenVersions: [VersionType::Remaster, VersionType::RadioEdit],
     featuredArtistPlacement: FeaturedArtistPlacement::WithTitle,
     notSongCategories: [...ProfilerConfig::DEFAULT_NOT_SONG_CATEGORIES, 'imaging'],
     includeEmbeddedArtwork: true,
+    sources: [SourceType::MusicBrainz, SourceType::Itunes],
+    country: 'CA',
+    minimumConfidence: 0.9,
+    maxWait: 5.0,
+    userAgent: 'MyStation/1.0 (web@example.com)',
 ));
 ```
+
+`sources` sets which services are used and in what order. It also accepts your own classes that implement `SourceInterface`. To use your own HTTP client, pass any PSR-18 client as `httpClient` to `MusicianProfiler`.
 
 ## Development
 
