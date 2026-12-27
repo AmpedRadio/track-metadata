@@ -101,4 +101,18 @@ final class TrackNameParserTest extends TestCase
         self::assertSame($name, $title->name);
         self::assertSame([$featured], $title->featuredArtists);
     }
+
+    #[Test]
+    #[TestWith([' - live'])]
+    #[TestWith([' (live)'])]
+    #[TestWith([' feat. x'])]
+    public function it_does_not_split_text_that_is_too_long_for_a_name(string $part): void
+    {
+        $text = 'Song' . str_repeat($part, 100_000);
+        $start = microtime(true);
+
+        self::assertSame($text, new TrackNameParser()->title($text)->name);
+        self::assertSame($text, new TrackNameParser()->artist($text)->name);
+        self::assertLessThan(1.0, microtime(true) - $start);
+    }
 }

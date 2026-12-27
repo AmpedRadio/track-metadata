@@ -34,6 +34,9 @@ final readonly class MatchScorer
     /** Rules out a short title with a word added, but not a long one. */
     private const float EXTRA_WORDS = 0.9;
 
+    /** Comparing takes far longer for long names, and names are almost never this long. */
+    private const int LONGEST_NAME = 200;
+
     public function __construct(
         private TrackNameParser $names = new TrackNameParser(),
     ) {}
@@ -252,6 +255,7 @@ final readonly class MatchScorer
      */
     private function simplify(string $text): string
     {
+        $text = mb_substr($text, 0, self::LONGEST_NAME);
         $decomposed = Normalizer::normalize($text, Normalizer::FORM_D);
         $text = mb_strtolower(is_string($decomposed) ? $decomposed : $text);
         $text = str_replace('&', ' and ', $text);

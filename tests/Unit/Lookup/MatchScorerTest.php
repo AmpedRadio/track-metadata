@@ -47,6 +47,15 @@ final class MatchScorerTest extends TestCase
     }
 
     #[Test]
+    public function it_compares_very_long_names_quickly(): void
+    {
+        $start = microtime(true);
+        $this->score(new TrackQuery(str_repeat('ab', 5000), str_repeat('ab', 5000)), str_repeat('ba', 5000), str_repeat('ba', 5000));
+
+        self::assertLessThan(1.0, microtime(true) - $start);
+    }
+
+    #[Test]
     public function it_prefers_the_version_that_was_asked_for(): void
     {
         $query = new TrackQuery('Queen', 'Radio Ga Ga', versions: [VersionType::Live]);

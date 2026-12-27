@@ -15,6 +15,8 @@ namespace AmpedRadio\TrackMetadata\Name;
  *
  * Brackets with any other text are kept, because they are often part of the title. Main artists joined by
  * "&" or "and" are not split, because that is often one act, such as "Simon & Garfunkel".
+ *
+ * Text over 1000 characters is not a name, and is only tidied. Splitting it could take minutes.
  */
 final readonly class TrackNameParser
 {
@@ -33,6 +35,8 @@ final readonly class TrackNameParser
 
     private const string DASH_SUFFIX = '/^(.+)\s+-\s+(.+?)$/u';
 
+    private const int LONGEST_NAME = 1000;
+
     public function __construct(
         private TextDecoder $decoder = new TextDecoder(),
     ) {}
@@ -42,7 +46,13 @@ final readonly class TrackNameParser
      */
     public function artist(string $text): ParsedName
     {
-        [$name, $featured] = $this->takeFeaturedArtists($this->tidy($text));
+        $original = $this->tidy($text);
+
+        if (mb_strlen($original) > self::LONGEST_NAME) {
+            return new ParsedName($original);
+        }
+
+        [$name, $featured] = $this->takeFeaturedArtists($original);
 
         return new ParsedName($this->moveArticleToFront($name), $featured);
     }
@@ -53,6 +63,11 @@ final readonly class TrackNameParser
     public function title(string $text): ParsedName
     {
         $original = $this->tidy($text);
+
+        if (mb_strlen($original) > self::LONGEST_NAME) {
+            return new ParsedName($original);
+        }
+
         [$name, $featured] = $this->takeFeaturedArtists($original);
         $name = preg_replace(self::FROM_A_FILM, '', $name) ?? $name;
         $versions = [];
