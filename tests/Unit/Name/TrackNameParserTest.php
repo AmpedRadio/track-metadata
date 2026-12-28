@@ -43,6 +43,7 @@ final class TrackNameParserTest extends TestCase
     #[TestWith(['Bohemian Rhapsody - 2011 Remaster', 'Bohemian Rhapsody', ['remaster: 2011 Remaster']])]
     #[TestWith(['Creep (Radio Edit)', 'Creep', ['radio-edit: Radio Edit']])]
     #[TestWith(['Hurt [Live at Glastonbury]', 'Hurt', ['live: Live at Glastonbury']])]
+    #[TestWith(['Hurt – Live — Remastered', 'Hurt', ['live: Live', 'remaster: Remastered']])]
     #[TestWith(['Hurt - Live - Remastered', 'Hurt', ['live: Live', 'remaster: Remastered']])]
     #[TestWith(['One (Live / Remastered 2005)', 'One', ['live: Live / Remastered 2005']])]
     #[TestWith(['Blue Monday (Extended Mix)', 'Blue Monday', ['extended: Extended Mix']])]
@@ -72,6 +73,7 @@ final class TrackNameParserTest extends TestCase
     #[TestWith(['Smooth (ft. Rob Thomas)', 'Smooth', 0])]
     #[TestWith(['Smooth feat. Rob Thomas (Radio Edit)', 'Smooth', 1])]
     #[TestWith(['Smooth ft. Rob Thomas - Radio Edit', 'Smooth', 1])]
+    #[TestWith(['Smooth ft. Rob Thomas – Radio Edit', 'Smooth', 1])]
     public function it_separates_featured_artists_from_titles(string $text, string $name, int $versions): void
     {
         $title = new TrackNameParser()->title($text);
@@ -89,6 +91,29 @@ final class TrackNameParserTest extends TestCase
     public function it_splits_combined_text(string $text, ?string $artist, string $title): void
     {
         self::assertEquals(new ArtistTitle(artist: $artist, title: $title), new TrackNameParser()->split($text));
+    }
+
+    #[Test]
+    #[TestWith(['Santana - Smooth', 'Santana', 'Smooth'])]
+    #[TestWith(['Santana - Smooth (Remix)', 'Santana', 'Smooth (Remix)'])]
+    #[TestWith(['Santana - Smooth - Remix', 'Santana', 'Smooth - Remix'])]
+    #[TestWith(['Santana – Smooth – Live', 'Santana', 'Smooth – Live'])]
+    #[TestWith(['Mike + The Mechanics - All I Need Is a Miracle (2014 Remastered)', 'Mike + The Mechanics', 'All I Need Is a Miracle (2014 Remastered)'])]
+    #[TestWith(['Rihanna - Only Girl (In The World) - Martial Simon Remix', 'Rihanna', 'Only Girl (In The World) - Martial Simon Remix'])]
+    #[TestWith(['India.Arie - Acoustic Soul', 'India.Arie', 'Acoustic Soul'])]
+    #[TestWith(['Wings - Live and Let Die', 'Wings', 'Live and Let Die'])]
+    #[TestWith(['Smooth - Live', null, 'Smooth - Live'])]
+    #[TestWith(['Smooth – Live', null, 'Smooth – Live'])]
+    #[TestWith(['Smooth - 2011 Remaster', null, 'Smooth - 2011 Remaster'])]
+    #[TestWith(['Smooth - Remastered 2011', null, 'Smooth - Remastered 2011'])]
+    #[TestWith(['Smooth - Live at Wembley', null, 'Smooth - Live at Wembley'])]
+    #[TestWith(['Smooth - Live (2011 Remaster)', null, 'Smooth - Live (2011 Remaster)'])]
+    #[TestWith(['Smooth - Live - 2011 Remaster', null, 'Smooth - Live - 2011 Remaster'])]
+    #[TestWith(['Smooth', null, 'Smooth'])]
+    #[TestWith(['', null, ''])]
+    public function it_finds_the_artist_in_a_title(string $text, ?string $artist, string $title): void
+    {
+        self::assertEquals(new ArtistTitle(artist: $artist, title: $title), new TrackNameParser()->splitTitle($text));
     }
 
     #[Test]

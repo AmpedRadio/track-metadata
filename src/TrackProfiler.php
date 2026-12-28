@@ -26,7 +26,6 @@ use AmpedRadio\TrackMetadata\Name\ArtistTitle;
 use AmpedRadio\TrackMetadata\Name\FilenameParser;
 use AmpedRadio\TrackMetadata\Name\IsrcParser;
 use AmpedRadio\TrackMetadata\Name\TrackNameParser;
-use AmpedRadio\TrackMetadata\Name\VersionType;
 use AmpedRadio\TrackMetadata\Recognition\AuddRecognizer;
 use AmpedRadio\TrackMetadata\Recognition\CachedRecognizer;
 use AmpedRadio\TrackMetadata\Recognition\RecognitionResult;
@@ -300,10 +299,9 @@ final readonly class TrackProfiler
         }
 
         if ($title !== null) {
-            $parts = $this->names->split($title);
+            $parts = $this->names->splitTitle($title);
 
-            // In "Smooth - Live", the second part is not a title.
-            if ($parts->artist !== null && VersionType::fromLabel($parts->title ?? '') === null) {
+            if ($parts->artist !== null) {
                 return $parts;
             }
         }
