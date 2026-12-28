@@ -2,6 +2,13 @@
 
 Notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- A file with the ISRC of another song no longer gets that song as a certain match when only the artist or only the title agrees. A shorter form of the artist, such as "Kendrick", and names in another alphabet still count.
+- Names that only differ in marks that make another letter are no longer the same, such as "ハハ" and "パパ" in Japanese. This also goes for Hindi, Thai and others.
+
 ## [0.2.1] - 2026-12-27
 
 ### Added
