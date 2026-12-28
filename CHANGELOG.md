@@ -2,7 +2,7 @@
 
 Notable changes to this project are documented here, following [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.2] - 2026-12-28
 
 ### Fixed
 
@@ -76,6 +76,7 @@ The first release. Settings and class names can still change before 1.0.
 - Catch everything the package throws on purpose with `TrackMetadataExceptionInterface`.
 - Guides to choosing services and to the industry standards that are supported.
 
+[0.2.2]: https://github.com/AmpedRadio/track-metadata/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/AmpedRadio/track-metadata/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/AmpedRadio/track-metadata/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/AmpedRadio/track-metadata/releases/tag/v0.1.0
