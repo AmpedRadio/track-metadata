@@ -55,7 +55,7 @@ An ISRC has 12 characters: two letters, three letters or digits, then seven digi
 
 Tagging software such as MusicBrainz Picard stores these in files.
 
-- A lookup asks MusicBrainz for the recording's ID first, then the ISRC, then the names. The match still needs a similar artist or title, because files can carry the wrong ID.
+- A lookup asks MusicBrainz for the recording's ID first, then the ISRC, then the names. Files can carry the wrong one, so a match by ID still needs a similar artist or title. A match by ISRC needs both, unless one of them is in another alphabet.
 - The album's ID picks the exact edition, and so its cover and record label.
 - Most tags call the recording's ID the "track ID". The "release track ID" is something else, and is not used.
 - Other MusicBrainz IDs, such as the artist's, stay available in `$track->file->tags`.

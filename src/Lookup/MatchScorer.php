@@ -22,12 +22,16 @@ use Normalizer;
  * - A little for another album, a radio edit or a slightly different duration.
  * - Not at all for a remaster.
  *
- * A matching ISRC or MusicBrainz ID gives a full score, as long as the artist or title agrees too. Case, accents,
- * punctuation and a leading "The" are ignored when names are compared.
+ * A matching ISRC gives a full score when both the artist and the title agree, because files can carry the code of
+ * another song. A matching MusicBrainz ID needs one of them. Case, accents, punctuation and a leading "The" are
+ * ignored when names are compared.
  */
 final readonly class MatchScorer
 {
     private const float SIMILAR = 0.8;
+
+    /** In other alphabets, such marks make another letter: "ハハ" and "パパ" are different words. */
+    private const string ACCENTS = '/(?<=[\p{Latin}\p{Greek}\p{Cyrillic}\p{Hebrew}\p{Arabic}])\p{Mn}+/u';
 
     private const float OTHER_NUMBER = 0.6;
 
@@ -50,9 +54,7 @@ final readonly class MatchScorer
         $title = $this->names->title($candidate->title);
         $titleSimilarity = $this->titleSimilarity($query->title, $title->name);
 
-        // The code is only trusted when a name agrees, because files can carry the wrong one.
-        if ($this->hasSameCode($query, $candidate)
-            && max($artist, $titleSimilarity) >= self::SIMILAR) {
+        if ($this->isSameRecording($query, $candidate, $title->name, $artist >= self::SIMILAR, $titleSimilarity >= self::SIMILAR)) {
             return 1.0;
         }
 
@@ -114,10 +116,43 @@ final readonly class MatchScorer
         return $found !== null && $this->isSameAlbum($wanted, $found) ? 1.0 + $this->similarity($wanted, $found) : 0.0;
     }
 
-    private function hasSameCode(TrackQuery $query, TrackCandidate $candidate): bool
+    /**
+     * Whether the codes say so, and the names do not contradict it.
+     */
+    private function isSameRecording(TrackQuery $query, TrackCandidate $candidate, string $title, bool $hasArtist, bool $hasTitle): bool
     {
-        return ($query->isrc !== null && in_array($query->isrc, $candidate->isrcs, true))
-            || $query->musicBrainzRecordingId === $candidate->id;
+        if (! $hasArtist && ! $hasTitle) {
+            return false;
+        }
+
+        if ($query->musicBrainzRecordingId === $candidate->id) {
+            return true;
+        }
+
+        return $query->isrc !== null && in_array($query->isrc, $candidate->isrcs, true)
+            && ($hasArtist || $this->isPartOf($query->artist, $candidate->artist) || $this->isInOtherAlphabet($query->artist, $candidate->artist))
+            && ($hasTitle || $this->isInOtherAlphabet($query->title, $title));
+    }
+
+    /**
+     * Whether one artist is a shorter form of the other, such as "Kendrick" for "Kendrick Lamar".
+     */
+    private function isPartOf(string $first, string $second): bool
+    {
+        [$firstWords, $secondWords] = [explode(' ', $this->simplify($first)), explode(' ', $this->simplify($second))];
+
+        return array_diff($firstWords, $secondWords) === [] || array_diff($secondWords, $firstWords) === [];
+    }
+
+    /**
+     * Whether names cannot be compared, such as "Hikaru Utada" and "宇多田ヒカル".
+     */
+    private function isInOtherAlphabet(string $first, string $second): bool
+    {
+        $isLatin = static fn(string $text): bool => preg_match('/\p{Latin}/u', $text) === 1;
+        $isOther = static fn(string $text): bool => preg_match('/\p{L}/u', $text) === 1 && ! $isLatin($text);
+
+        return ($isLatin($first) && $isOther($second)) || ($isOther($first) && $isLatin($second));
     }
 
     private function withoutBrackets(string $text): string
@@ -275,7 +310,7 @@ final readonly class MatchScorer
         $decomposed = Normalizer::normalize($text, Normalizer::FORM_D);
         $text = mb_strtolower(is_string($decomposed) ? $decomposed : $text);
         $text = str_replace('&', ' and ', $text);
-        $plain = preg_replace(['/\p{Mn}+/u', '/[\'’`.]/u', '/[^\p{L}\p{N}]+/u', '/^ ?the /u'], ['', '', ' ', ''], $text) ?? $text;
+        $plain = preg_replace([self::ACCENTS, '/[\'’`.]/u', '/[^\p{L}\p{M}\p{N}]+/u', '/^ ?the /u'], ['', '', ' ', ''], $text) ?? $text;
         $plain = trim($plain);
 
         return $plain === '' ? trim($text) : $plain;

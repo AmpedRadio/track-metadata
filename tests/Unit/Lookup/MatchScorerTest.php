@@ -115,13 +115,49 @@ final class MatchScorerTest extends TestCase
     }
 
     #[Test]
-    public function it_trusts_an_isrc_only_when_a_name_agrees(): void
+    #[TestWith(['Artist', 'Song'], 'both agree')]
+    #[TestWith(['The Artist Band', 'Song'], 'a longer form of the artist')]
+    #[TestWith(['宇多田ヒカル', 'Song'], 'the artist is in another alphabet')]
+    #[TestWith(['Artist', 'Песня'], 'the title is in another alphabet')]
+    public function it_trusts_an_isrc_when_the_names_agree(string $artist, string $title): void
     {
         $query = new TrackQuery('Artist', 'Song', isrc: 'USABC9912345', duration: 100.0);
-        $scorer = new MatchScorer();
 
-        self::assertSame(1.0, $scorer->score($query, new TrackCandidate('x', '1', 'Artist', 'Song', duration: 300.0, isrcs: ['USABC9912345'])));
-        self::assertLessThan(0.8, $scorer->score($query, new TrackCandidate('x', '1', 'Nobody', 'Different', isrcs: ['USABC9912345'])));
+        self::assertSame(1.0, new MatchScorer()->score($query, new TrackCandidate('x', '1', $artist, $title, duration: 300.0, isrcs: ['USABC9912345'])));
+    }
+
+    #[Test]
+    #[TestWith(['Nobody', 'Different'])]
+    #[TestWith(['Nobody', 'Song'], 'another artist')]
+    #[TestWith(['Artist', 'Different'], 'another title')]
+    #[TestWith(['Artist', 'Song Again'], 'a longer title')]
+    #[TestWith(['宇多田ヒカル', 'Different'], 'nothing agrees')]
+    #[TestWith(['宇多田ヒカル', '夜'], 'nothing can be compared')]
+    #[TestWith(['Artist', '???'], 'a title without letters')]
+    public function it_does_not_trust_an_isrc_when_a_name_disagrees(string $artist, string $title): void
+    {
+        $query = new TrackQuery('Artist', 'Song', isrc: 'USABC9912345');
+
+        self::assertLessThan(0.8, new MatchScorer()->score($query, new TrackCandidate('x', '1', $artist, $title, isrcs: ['USABC9912345'])));
+    }
+
+    #[Test]
+    #[TestWith(['ハハ', 'パパ'], 'Japanese')]
+    #[TestWith(['दिन', 'दून'], 'Hindi')]
+    #[TestWith(['ใกล้', 'ไกล'], 'Thai')]
+    public function it_keeps_marks_that_make_another_letter(string $first, string $second): void
+    {
+        self::assertFalse(new MatchScorer()->areSameName($first, $second));
+        self::assertTrue(new MatchScorer()->areSameName($first, $first));
+    }
+
+    #[Test]
+    #[TestWith(['Beyoncé', 'BEYONCE'])]
+    #[TestWith(['Ёлка', 'елка'])]
+    #[TestWith(['Μίλα', 'Μιλα'])]
+    public function it_ignores_accents(string $first, string $second): void
+    {
+        self::assertTrue(new MatchScorer()->areSameName($first, $second));
     }
 
     #[Test]
