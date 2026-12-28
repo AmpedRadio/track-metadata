@@ -298,6 +298,17 @@ final class TrackProfilerTest extends TestCase
     }
 
     #[Test]
+    #[TestWith(['Santana - Smooth (Remix)'])]
+    #[TestWith(['Santana - Smooth - Remix'])]
+    public function it_finds_the_artist_in_a_title_with_a_version(string $title): void
+    {
+        $path = $this->wav->create(['LIST' => WavFile::info(['INAM' => $title])]);
+        $track = new TrackProfiler()->fromFile($path, 'cut 1234.wav');
+
+        self::assertSame(['Santana', 'Smooth', 'Smooth (Remix)'], [$track->artist, $track->title, $track->displayTitle]);
+    }
+
+    #[Test]
     public function it_does_not_take_a_version_label_for_the_title(): void
     {
         $path = $this->wav->create(['LIST' => WavFile::info(['INAM' => 'Smooth - Live'])]);

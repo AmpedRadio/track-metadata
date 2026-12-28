@@ -23,7 +23,7 @@ final readonly class TrackNameParser
     private const string FEATURED_IN_BRACKETS = '/\s*[(\[]\s*(?:(?:feat\.?|ft\.?|featuring)\s+|[fw]\/\s*)([^)\]]+)[)\]]/iu';
 
     /** "ft" needs its dot here, so that "Six Ft Under" is left alone. */
-    private const string FEATURED_AT_END = '/\s+(?:(?:feat\.?|ft\.|featuring)\s+|[fw]\/\s*)([^(\[]+?)(?=\s*[(\[]|\s+-\s|$)/iu';
+    private const string FEATURED_AT_END = '/\s+(?:(?:feat\.?|ft\.|featuring)\s+|[fw]\/\s*)([^(\[]+?)(?=\s*[(\[]|\s+[-\x{2013}\x{2014}]\s|$)/iu';
 
     private const string BRACKETED = '/\s*[(\[]([^()\[\]]+)[)\]]/u';
 
@@ -33,7 +33,10 @@ final readonly class TrackNameParser
     /** How some stations add a song's year, such as "(88)". */
     private const string SHORT_YEAR = '/(?<=\S)\s*\(\d{2}\)$/u';
 
-    private const string DASH_SUFFIX = '/^(.+)\s+-\s+(.+?)$/u';
+    private const string DASH_SUFFIX = '/^(.+)\s+[-\x{2013}\x{2014}]\s+(.+?)$/u';
+
+    /** Labels end like this, or say where it was recorded. "Acoustic Soul" is a title. */
+    private const string ONLY_A_LABEL = '/\b(?:live|acoustic|instrumental|karaoke|demo|extended|version|edit|mix|remix(?:ed)?|re-?master(?:ed)?|session|recording|\d{4})$|^(?:recorded )?live (?:at|from|in|on)\b/iu';
 
     private const int LONGEST_NAME = 1000;
 
@@ -126,6 +129,21 @@ final readonly class TrackNameParser
         return preg_match('/^(.+?)\s+[-\x{2013}\x{2014}]\s+(.+)$/u', $text, $match) === 1
             ? new ArtistTitle(artist: $match[1], title: $match[2])
             : new ArtistTitle(artist: null, title: $text);
+    }
+
+    /**
+     * Splits a title that may have the artist in front of it.
+     *
+     * Unlike `split()`, this knows that "Smooth - Live" is only a title.
+     */
+    public function splitTitle(string $text): ArtistTitle
+    {
+        $parts = $this->split($text);
+        // In "Smooth - Remix", this is still the label. In "Santana - Smooth - Remix", it is the title.
+        $name = $this->title($parts->title ?? '')->name;
+        $isLabel = VersionType::fromLabel($name) !== null && preg_match(self::ONLY_A_LABEL, $name) === 1;
+
+        return $isLabel ? new ArtistTitle(artist: null, title: $this->tidy($text)) : $parts;
     }
 
     /**
